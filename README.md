@@ -12,7 +12,7 @@ Telefon ve bilgisayarda tarayıcı üzerinden oynanabilen, hafif 3D köy/çiftç
 - İlerleme tarayıcıda otomatik kaydedilir
 
 ## Oynama
-GitHub Pages etkinleştirildikten sonra sitenin adresini aç. İlk açılışta **KÖYE GİR** düğmesine bas.
+GitHub Pages dağıtımı tamamlandığında sitenin adresini aç. İlk açılışta **KÖYE GİR** düğmesine bas.
 
 > Oyun Three.js modülünü jsDelivr üzerinden yükler; ilk açılışta internet bağlantısı gerekir.
 
