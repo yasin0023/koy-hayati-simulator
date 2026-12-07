@@ -143,7 +143,7 @@ player.position.set(0,0,7);scene.add(player);
 // Güvenli açılış için harici model yükleyicisi kapatıldı; yerleşik çiftçi karakteri kullanılıyor.
 
 let walkClock=0;
-let coins=120,seeds=5,wheat=0,eggs=0,milk=0,started=false,near=null,driving=false,dayTime=0;const keys={};let moveTarget=null;const raycaster=new THREE.Raycaster(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pointer=new THREE.Vector2();
+let coins=120,seeds=5,wheat=0,eggs=0,milk=0,started=window.__villageStartRequested===true,near=null,driving=false,dayTime=0;const keys={};let moveTarget=null;const raycaster=new THREE.Raycaster(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pointer=new THREE.Vector2();
 const marker=new THREE.Mesh(new THREE.RingGeometry(.38,.52,28),new THREE.MeshBasicMaterial({color:0xffe08a,side:THREE.DoubleSide,transparent:true,opacity:.9}));marker.rotation.x=-Math.PI/2;marker.position.y=.035;marker.visible=false;scene.add(marker);
 renderer.domElement.style.touchAction='none';renderer.domElement.addEventListener('pointerdown',e=>{if(!started)return;const rect=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,camera);const hit=new THREE.Vector3();if(raycaster.ray.intersectPlane(groundPlane,hit)){moveTarget=new THREE.Vector3(THREE.MathUtils.clamp(hit.x,-26,26),0,THREE.MathUtils.clamp(hit.z,-26,26));marker.position.set(moveTarget.x,.04,moveTarget.z);marker.visible=true;}});
 const $=id=>document.getElementById(id);
@@ -172,7 +172,8 @@ $('act').onclick=interact;$('drive').onclick=()=>{driving=!driving;player.visibl
 function enterVillage(){started=true;$('menu').style.display='none';say('Köye hoş geldin! Tarlaya yaklaş ve ETKİLEŞ düğmesine bas.');}
 $('start').addEventListener('click',enterVillage);
 $('start').addEventListener('pointerup',e=>{e.preventDefault();enterVillage();});
-$('menu').style.display='flex';
+$('menu').style.display=started?'none':'flex';
+if(started)say('Köye hoş geldin! Tarlaya yaklaş ve ETKİLEŞ düğmesine bas.');
 // Mobilde ekrana dokunulan zemin noktasına otomatik yürüme kullanılır.
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
