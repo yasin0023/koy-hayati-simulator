@@ -46,7 +46,7 @@ const sun=new THREE.DirectionalLight(0xffedc4,2.3);sun.position.set(-12,24,10);s
 const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:1});
 const green=mat(0x65934b),darkGreen=mat(0x315c35),wood=mat(0x80512f),cream=mat(0xe6d6ae),roof=mat(0x8d4333),soil=mat(0x805b36),path=mat(0xb69a6b),gold=mat(0xd5aa37),blue=mat(0x4c8fb0);
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-function tree(x,z){const t=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,6),wood);trunk.position.y=.75;t.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),darkGreen);crown.position.y=2;t.add(crown);t.position.set(x,0,z);scene.add(t)}
+function tree(x,z){const t=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,6),wood);trunk.position.y=.75;trunk.castShadow=true;t.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),darkGreen);crown.position.y=2;crown.castShadow=true;t.add(crown);t.position.set(x,0,z);scene.add(t)}
 // landscape
 box(100,.3,100,green,0,-.22,0);box(100,.12,7,path,0,-.04,3);
 for(let i=0;i<18;i++){let x=(i%6)*5-13,z=Math.floor(i/6)*5-13;if(Math.abs(x)>9||Math.abs(z)>9)tree(x,z)}
@@ -63,8 +63,7 @@ fence(-13,-11,7,true);fence(-13,-11,5,false);fence(5,-11,7,true);
 for(const x of [-10.1,-7.9]){box(.72,.85,.12,wood,x,1.8,-4.94);box(.56,.68,.05,glass,x,1.82,-4.86)}
 box(1.05,1.7,.12,wood,-9,.85,-4.92);
 for(const x of [7.9,10.1]){box(.7,.8,.12,glass,x,1.75,-5.94)}
-for(let i=0;i<8;i++){const x=-5+i*1.45;const post=box(.12,.8,.12,fenceMat,x,.4,5.5);box(.12,.8,.12,fenceMat,x,.4,8.5)}
-box(5.1,.12,.12,fenceMat,.25,.62,5.5);box(5.1,.12,.12,fenceMat,.25,.62,8.5);
+// Yol kenarı açık bırakıldı; eski kopuk çitler kaldırıldı.
 for(let i=0;i<12;i++){const x=-17+(i%6)*1.1,z=4+Math.floor(i/6)*1.2;const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,6,5),mat(i%2?0xe5bd55:0xd77d76));flower.position.set(x,.25,z);scene.add(flower);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.35,5),leaf);stem.position.set(x,.08,z);scene.add(stem)}
 
 
@@ -73,9 +72,10 @@ const white=mat(0xf0e8d4),red=mat(0x9f3e32),black=mat(0x29251f),cowWhite=mat(0xe
 function animalPart(g,geo,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o}
 function makeChicken(x,z){const g=new THREE.Group();animalPart(g,new THREE.SphereGeometry(.34,9,7),white,0,.55,0,1,.85,1.2);animalPart(g,new THREE.SphereGeometry(.19,8,7),white,0,.83,.22);animalPart(g,new THREE.ConeGeometry(.07,.17,5),comb,0,1.04,.22);for(const s of [-1,1]){animalPart(g,new THREE.ConeGeometry(.035,.18,5),gold,s*.13,.27,0);animalPart(g,new THREE.SphereGeometry(.035,5,5),black,s*.08,.86,.39)}g.position.set(x,0,z);scene.add(g);return g}
 function makeCow(x,z){const g=new THREE.Group();animalPart(g,new THREE.BoxGeometry(1.45,.85,.72),cowWhite,0,.95,0);animalPart(g,new THREE.SphereGeometry(.42,9,7),cowWhite,.72,1.08,.04);animalPart(g,new THREE.SphereGeometry(.23,8,7),animalSkin,.99,.92,.18,1,.7,.7);for(const s of [-1,1]){animalPart(g,new THREE.ConeGeometry(.11,.38,6),cowWhite,.48,1.48,s*.34);animalPart(g,new THREE.SphereGeometry(.07,6,5),black,.85,1.22,s*.2);animalPart(g,new THREE.CylinderGeometry(.07,.09,.58,6),cowWhite,s*.48,.34,-.22);animalPart(g,new THREE.SphereGeometry(.17,7,6),cowSpot,s*.3,1.25,-.3)}const tail=animalPart(g,new THREE.CylinderGeometry(.035,.05,.7,5),cowSpot,-.78,1.05,-.03);tail.rotation.z=-.5;g.position.set(x,0,z);scene.add(g);return g}
-const farmAnimals=[{type:'chicken',group:makeChicken(-7,-10),ready:true},{type:'chicken',group:makeChicken(-5.8,-9.6),ready:false},{type:'chicken',group:makeChicken(-7.8,-8.9),ready:true},{type:'cow',group:makeCow(11,-5),ready:true}];
-for(let i=0;i<4;i++){const px=-10+(i%2)*2.3,pz=-12+Math.floor(i/2)*1.5;box(.12,.75,.12,fenceMat,px,.37,pz)}
-box(2.8,.12,.12,fenceMat,-9,.65,-10.5);box(.12,.12,2.8,fenceMat,-11,.65,-11.25);
+const farmAnimals=[{type:'chicken',group:makeChicken(5,-10),ready:true},{type:'chicken',group:makeChicken(6.2,-9.6),ready:false},{type:'chicken',group:makeChicken(4.2,-8.9),ready:true},{type:'cow',group:makeCow(14,1),ready:true}];
+// Düzenli hayvan padokları: çitler yolun ortasına taşmaz
+fence(3,-12,5,true);fence(3,-12,3.5,false);fence(3,-8.5,5,true);fence(8,-12,3.5,false);
+fence(11,-2,5,true);fence(11,-2,4,false);fence(11,2,5,true);fence(16,-2,4,false);
 const villagerMats=[mat(0x9c5b42),mat(0x426a87),mat(0x777044)];
 const villagers=[],villagerHat=mat(0xc69a45);
 function makeVillager(x,z,index){const g=new THREE.Group();animalPart(g,new THREE.BoxGeometry(.55,.78,.35),villagerMats[index%3],0,1.03,0);animalPart(g,new THREE.SphereGeometry(.23,9,8),animalSkin,0,1.62,0);animalPart(g,new THREE.CylinderGeometry(.25,.25,.08,8),villagerHat,0,1.86,0);const l=limb(g,.09,.11,.5,animalPants,-.16,.65,0),r=limb(g,.09,.11,.5,animalPants,.16,.65,0);g.position.set(x,0,z);scene.add(g);villagers.push({g,l,r,phase:index*2,home:new THREE.Vector3(x,0,z),target:new THREE.Vector3(x+(index%2?3:-3),0,z+2)});}
