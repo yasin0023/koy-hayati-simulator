@@ -37,6 +37,7 @@
 <div id="menu"><div id="menuCard"><div style="font-size:48px">🚜🌻</div><h1>Köy Hayatı<br>Simülatörü</h1><p>Kendi köyüne hoş geldin! Tarlana buğday ek, sula, büyüt ve pazarda satarak çiftliğini geliştir.</p><p id="help">Bilgisayar: WASD / ok tuşları ile yürü, E ile etkileş.<br>Telefon: Gitmek istediğin yere dokun. Yaklaşınca ETKİLEŞ düğmesine bas.</p><button id="start">KÖYE GİR</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const root=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8df);scene.fog=new THREE.Fog(0x9bc8df,32,90);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
@@ -112,6 +113,25 @@ const legL=limb(player,.14,.17,.68,pants,-.2,.73,0),legR=limb(player,.14,.17,.68
 const footL=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.38),boots);footL.position.set(0,-.67,.09);legL.add(footL);
 const footR=footL.clone();legR.add(footR);
 player.position.set(0,0,7);scene.add(player);
+
+// CC0 Quaternius humanoid model: load a real rigged farmer body, keep procedural fallback if unavailable.
+const farmerLoader=new GLTFLoader();
+farmerLoader.load('./assets/farmer.glb',gltf=>{
+ const model=gltf.scene;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=.78;o.material.metalness=0;}}});
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const factor=1.82/Math.max(size.y,.001);model.scale.setScalar(factor);
+ model.position.set(-center.x*factor,-bounds.min.y*factor,-center.z*factor);
+ // A simple straw hat makes the base character fit the village farmer role.
+ const hatGroup=new THREE.Group(),hatMaterial=mat(0xc49a4a);
+ const brim=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),hatMaterial);brim.position.y=1.82;hatGroup.add(brim);
+ const crown=new THREE.Mesh(new THREE.CylinderGeometry(.21,.25,.22,16),hatMaterial);crown.position.y=1.95;hatGroup.add(crown);
+ hatGroup.traverse(o=>{if(o.isMesh)o.castShadow=true;});model.add(hatGroup);
+ // Hide the block-built placeholder only after the downloaded model succeeds.
+ player.children.forEach(o=>o.visible=false);
+ player.add(model);
+},undefined,err=>console.warn('Farmer model could not load; procedural character remains active.',err));
+
 let walkClock=0;
 let coins=120,seeds=5,wheat=0,eggs=0,milk=0,started=false,near=null,driving=false,dayTime=0;const keys={};let moveTarget=null;const raycaster=new THREE.Raycaster(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pointer=new THREE.Vector2();
 const marker=new THREE.Mesh(new THREE.RingGeometry(.38,.52,28),new THREE.MeshBasicMaterial({color:0xffe08a,side:THREE.DoubleSide,transparent:true,opacity:.9}));marker.rotation.x=-Math.PI/2;marker.position.y=.035;marker.visible=false;scene.add(marker);
