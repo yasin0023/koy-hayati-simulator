@@ -44,13 +44,34 @@ const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f4ff,0x61754a,2));
 const sun=new THREE.DirectionalLight(0xffedc4,2.3);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+
 const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:1});
+function makeGroundTexture(base,variation,kind){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ for(let i=0;i<15000;i++){const x=Math.random()*512,y=Math.random()*512,r=Math.random()*2.2+.3;ctx.fillStyle=variation[Math.floor(Math.random()*variation.length)];ctx.globalAlpha=.12+Math.random()*.22;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+ if(kind==='grass'){for(let i=0;i<2400;i++){const x=Math.random()*512,y=Math.random()*512;ctx.strokeStyle=variation[i%variation.length];ctx.globalAlpha=.18;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(Math.random()-.5)*5,y-2-Math.random()*5);ctx.stroke();}}
+ else {for(let i=0;i<400;i++){const x=Math.random()*512,y=Math.random()*512;ctx.fillStyle=variation[i%variation.length];ctx.globalAlpha=.22;ctx.beginPath();ctx.ellipse(x,y,1+Math.random()*4,1+Math.random()*2,Math.random(),0,Math.PI*2);ctx.fill();}}
+ ctx.globalAlpha=1;const tex=new THREE.CanvasTexture(canvas);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;return tex;
+}
+
 const green=mat(0x65934b),darkGreen=mat(0x315c35),wood=mat(0x80512f),cream=mat(0xe6d6ae),roof=mat(0x8d4333),soil=mat(0x805b36),path=mat(0xb69a6b),gold=mat(0xd5aa37),blue=mat(0x4c8fb0);
+green.map=makeGroundTexture('#668e4c',['#8aaa58','#456d39','#73994c','#587c3e'],'grass');green.map.repeat.set(7,7);
+path.map=makeGroundTexture('#b79b6d',['#d0b482','#8e754e','#a88a5e','#c4a775'],'dirt');path.map.repeat.set(2,2);
+soil.map=makeGroundTexture('#795333',['#9a7046','#60442d','#85603a'],'dirt');soil.map.repeat.set(1,1);
+green.needsUpdate=path.needsUpdate=soil.needsUpdate=true;
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z){const t=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,6),wood);trunk.position.y=.75;trunk.castShadow=true;t.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),darkGreen);crown.position.y=2;crown.castShadow=true;t.add(crown);t.position.set(x,0,z);scene.add(t)}
 // landscape
 box(100,.3,100,green,0,-.22,0);box(100,.12,7,path,0,-.04,3);
 for(let i=0;i<18;i++){let x=(i%6)*5-13,z=Math.floor(i/6)*5-13;if(Math.abs(x)>9||Math.abs(z)>9)tree(x,z)}
+// Çalılar, yabani otlar ve saman balyalarıyla daha doğal çiftlik çevresi
+const shrubMat=mat(0x527c3b),grassMat=mat(0x78984b),strawMat=mat(0xc2a052);
+for(let i=0;i<38;i++){const x=-22+Math.random()*44,z=-20+Math.random()*40;if(Math.abs(x)<4&&z>-3&&z<10)continue;const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(.35+Math.random()*.35,1),shrubMat);shrub.position.set(x,.2,z);shrub.scale.y=.7;shrub.castShadow=true;scene.add(shrub);}
+for(let i=0;i<170;i++){const x=-24+Math.random()*48,z=-22+Math.random()*44;if(Math.abs(x)<4&&z>-3&&z<10)continue;const blade=new THREE.Mesh(new THREE.ConeGeometry(.035,.22+Math.random()*.22,4),grassMat);blade.position.set(x,.12,z);blade.rotation.z=(Math.random()-.5)*.3;scene.add(blade);}
+function hayBale(x,z){const b=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.9,12),strawMat);b.rotation.z=Math.PI/2;b.position.set(x,.55,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);const ring=new THREE.Mesh(new THREE.TorusGeometry(.54,.025,5,20),mat(0x8d713e));ring.rotation.y=Math.PI/2;ring.position.set(x-.25,.55,z);scene.add(ring);}
+hayBale(-17,-4);hayBale(-18,-5.3);hayBale(18,10);
+
 // farmhouse and barn
 box(5,3.2,4,cream,-9,1.6,-7);let r1=new THREE.Mesh(new THREE.ConeGeometry(3.8,2.1,4),roof);r1.rotation.y=Math.PI/4;r1.position.set(-9,4.1,-7);scene.add(r1);
 box(4.5,2.8,4,wood,9,1.4,-8);let r2=new THREE.Mesh(new THREE.ConeGeometry(3.5,1.8,4),roof);r2.rotation.y=Math.PI/4;r2.position.set(9,3.5,-8);scene.add(r2);
