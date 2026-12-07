@@ -213,6 +213,25 @@ if(cowEntry){
   console.info('Cow model loaded:',meshCount,'meshes',gltf.animations?.length||0,'animations');
  },undefined,error=>console.warn('Cow model unavailable; built-in cow remains visible.',error));
 }
+// CC0 düşük poligon tavuk modeli. CDN erişilemezse yerleşik tavuklar görünür kalır.
+const chickenEntries=farmAnimals.filter(a=>a.type==='chicken');
+const chickenLoader=new GLTFLoader();
+chickenLoader.load('https://cdn.mint.gg/owned-artifacts/22f5526cf4d8addc95d255e7a89e4d4e7c6c0941eb67c9cc00cfd247a0806df3',gltf=>{
+ const template=gltf.scene;
+ const bounds=new THREE.Box3().setFromObject(template),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ if(!Number.isFinite(size.y)||size.y<.2||size.y>5){console.warn('Chicken GLB failed validation; keeping built-in chickens.');return;}
+ const scale=.78/size.y;
+ chickenEntries.forEach(entry=>{
+  const fallback=[...entry.group.children],model=template.clone(true);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();o.material.roughness=.9;o.material.metalness=0;}}});
+  entry.group.add(model);
+  fallback.forEach(part=>part.visible=false);
+ });
+ console.info('Chicken model loaded for',chickenEntries.length,'hens');
+},undefined,error=>console.warn('Chicken model unavailable; built-in chickens remain visible.',error));
+
 
 
 // Oyuncu için yerleşik, yuvarlatılmış 3D çiftçi modeli kullanılır; harici dosya gerekmez.
