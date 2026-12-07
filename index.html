@@ -46,7 +46,6 @@
 </script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const root=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8df);scene.fog=new THREE.Fog(0x9bc8df,32,90);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
@@ -127,45 +126,34 @@ const plots=[];for(let i=0;i<6;i++){let x=(i%3)*2.4-2.4,z=-1+Math.floor(i/3)*2.4
 
 // Low-poly çiftçi karakteri: gövde, yüz, şapka, kollar ve hareketli bacaklar
 const player=new THREE.Group();
-const skin=mat(0xd99f73), shirt=mat(0x3d7650), pants=mat(0x344b68), boots=mat(0x493322), hatMat=mat(0xc69a45), hair=mat(0x493326), eyeMat=mat(0x241d18);
-function limb(parent,r1,r2,len,m,x,y,z){const pivot=new THREE.Group();pivot.position.set(x,y,z);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,7),m);mesh.position.y=-len/2;pivot.add(mesh);parent.add(pivot);return pivot}
-const torso=new THREE.Mesh(new THREE.BoxGeometry(.72,.88,.42),shirt);torso.position.y=1.12;player.add(torso);
-const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.18,7),skin);neck.position.y=1.62;player.add(neck);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.29,10,8),skin);head.scale.set(.9,1.08,.9);head.position.y=1.88;player.add(head);
-const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.295,9,6,0,Math.PI*2,0,Math.PI*.52),hair);hairCap.position.set(0,2.02,0);player.add(hairCap);
-const hatBrim=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.07,10),hatMat);hatBrim.position.y=2.18;player.add(hatBrim);
-const hatTop=new THREE.Mesh(new THREE.CylinderGeometry(.25,.29,.24,9),hatMat);hatTop.position.y=2.32;player.add(hatTop);
-for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),eyeMat);eye.position.set(side*.105,1.91,.255);player.add(eye)}
-const armL=limb(player,.115,.14,.63,shirt,-.46,1.43,0),armR=limb(player,.115,.14,.63,shirt,.46,1.43,0);
-const handL=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),skin);handL.position.y=-.64;armL.add(handL);
-const handR=handL.clone();armR.add(handR);
-const legL=limb(player,.14,.17,.68,pants,-.2,.73,0),legR=limb(player,.14,.17,.68,pants,.2,.73,0);
-const footL=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.38),boots);footL.position.set(0,-.67,.09);legL.add(footL);
-const footR=footL.clone();legR.add(footR);
-player.position.set(0,0,7);scene.add(player);
-
-let playerVisual=null,playerVisualBaseY=0;
-const playerLoader=new GLTFLoader();
-playerLoader.load('./assets/farmer-real.glb?v=player1',gltf=>{
- const model=gltf.scene;
- let meshCount=0;
- model.traverse(o=>{if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();o.material.roughness=.86;o.material.metalness=0;}}});
- const bounds=new THREE.Box3().setFromObject(model);
- const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- if(!meshCount||!Number.isFinite(size.y)||size.y<0.15||size.y>30){console.warn('Farmer model dimensions invalid; keeping original player.');return;}
- const scale=1.9/size.y;
- model.scale.setScalar(scale);
- model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
- model.rotation.y=Math.PI;
- const oldParts=[...player.children];
- player.add(model);
- oldParts.forEach(part=>part.visible=false);
- playerVisual=model;
- playerVisualBaseY=model.position.y;
- console.info('Farmer 3D model loaded:',meshCount,'meshes');
- },undefined,error=>console.warn('Farmer model failed; original character remains visible.',error));
+const skin=mat(0xd99f73),shirt=mat(0x3d7650),pants=mat(0x344b68),boots=mat(0x493322),hatMat=mat(0xc69a45),hair=mat(0x493326),eyeMat=mat(0x241d18),shirtLight=mat(0x4c8960),strawLight=mat(0xd8b86a);
+function limb(parent,r1,r2,len,m,x,y,z){const pivot=new THREE.Group();pivot.position.set(x,y,z);const mesh=new THREE.Mesh(new THREE.CapsuleGeometry((r1+r2)*.5,Math.max(.08,len-(r1+r2)),6,10),m);mesh.position.y=-len/2;mesh.castShadow=true;pivot.add(mesh);parent.add(pivot);return pivot}
+function ellipsoid(parent,geometry,material,x,y,z,sx,sy,sz){const o=new THREE.Mesh(geometry,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const torso=ellipsoid(player,new THREE.SphereGeometry(1,20,16),shirt,0,1.12,0,.39,.55,.25);
+const shirtFront=ellipsoid(player,new THREE.SphereGeometry(1,16,12),shirtLight,0,1.14,.205,.24,.38,.035);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.18,12),skin);neck.position.y=1.62;neck.castShadow=true;player.add(neck);
+const head=ellipsoid(player,new THREE.SphereGeometry(1,24,18),skin,0,1.88,0,.255,.31,.235);
+const hairCap=ellipsoid(player,new THREE.SphereGeometry(1,16,12),hair,0,2.06,-.025,.26,.16,.24);
+for(const side of [-1,1]){
+ ellipsoid(player,new THREE.SphereGeometry(1,10,8),skin,side*.255,1.88,0,.065,.095,.075);
+ ellipsoid(player,new THREE.SphereGeometry(1,10,8),eyeMat,side*.092,1.91,.215,.027,.034,.018);
+ const brow=ellipsoid(player,new THREE.SphereGeometry(1,10,8),hair,side*.092,1.965,.216,.045,.012,.018);
+ brow.rotation.z=side*.08;
+}
+ellipsoid(player,new THREE.SphereGeometry(1,10,8),skin,0,1.85,.245,.045,.065,.06);
+const mouth=ellipsoid(player,new THREE.SphereGeometry(1,10,8),mat(0x704137),0,1.765,.224,.055,.012,.012);
+const hatBrim=new THREE.Mesh(new THREE.CylinderGeometry(.37,.39,.065,24),hatMat);hatBrim.position.y=2.17;hatBrim.castShadow=true;player.add(hatBrim);
+const hatTop=new THREE.Mesh(new THREE.CylinderGeometry(.23,.28,.23,20),strawLight);hatTop.position.y=2.31;hatTop.castShadow=true;player.add(hatTop);
+const hatBand=new THREE.Mesh(new THREE.TorusGeometry(.255,.018,8,24),mat(0x89652f));hatBand.position.y=2.27;hatBand.castShadow=true;player.add(hatBand);
+const armL=limb(player,.12,.14,.62,shirt,-.43,1.42,0),armR=limb(player,.12,.14,.62,shirt,.43,1.42,0);
+const handL=ellipsoid(armL,new THREE.SphereGeometry(1,12,10),skin,0,-.59,.025,.105,.12,.105);
+const handR=ellipsoid(armR,new THREE.SphereGeometry(1,12,10),skin,0,-.59,.025,.105,.12,.105);
+const legL=limb(player,.14,.16,.69,pants,-.19,.72,0),legR=limb(player,.14,.16,.69,pants,.19,.72,0);
+const footL=ellipsoid(legL,new THREE.SphereGeometry(1,12,10),boots,0,-.66,.095,.145,.09,.23);
+const footR=ellipsoid(legR,new THREE.SphereGeometry(1,12,10),boots,0,-.66,.095,.145,.09,.23);
 
 
+// Oyuncu için yerleşik, yuvarlatılmış 3D çiftçi modeli kullanılır; harici dosya gerekmez.
 // Harici GLB modelleri geçici olarak kapatıldı. Yerleşik karakter ve hayvan modelleri görünür kalır.
 
 // Güvenli açılış için harici model yükleyicisi kapatıldı; yerleşik çiftçi karakteri kullanılıyor.
@@ -190,7 +178,7 @@ else if(near.type==='market'){const total=wheat*18+eggs*12+milk*22;if(total>0){c
 else if(near.type==='shop'){if(coins>=30){coins-=30;seeds+=5;say('5 tohum satın aldın.');}else say('Tohum için 30 TL gerekiyor.')}
 hud();task()}
 function task(){$('task').textContent=(wheat+eggs+milk)>0?'📋 Görev: Ürünlerini pazara götür ve çiftliğini büyüt.':'📋 Görev: Buğday ek, tavuklardan yumurta ve inekten süt topla.'}
-function update(dt){if(!started)return;dayTime=(dayTime+dt*.018)%1;const daylight=.62+.38*Math.max(0,Math.sin(dayTime*Math.PI*2));sun.intensity=1.15+daylight*1.25;scene.background.setHSL(.55,.42,.42+daylight*.16);scene.fog.color.copy(scene.background);let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);let v=new THREE.Vector3(x,0,z);if(v.lengthSq()>.01){moveTarget=null;marker.visible=false;if(v.length()>1)v.normalize()}else if(moveTarget){v.set(moveTarget.x-player.position.x,0,moveTarget.z-player.position.z);if(v.length()<.32){v.set(0,0,0);moveTarget=null;marker.visible=false}else v.normalize()}const speed=driving?10:5;player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*speed,-26,26);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*speed,-26,26);if(driving){tractor.position.copy(player.position);tractor.rotation.y=player.rotation.y;}for(const cl of clouds){cl.position.x+=dt*.22;if(cl.position.x>32)cl.position.x=-32;}for(const a of farmAnimals){if(a.type==='chicken'){a.group.position.x+=Math.sin(Date.now()*.0007+a.group.position.z)*dt*.22;a.group.position.z+=Math.cos(Date.now()*.0006+a.group.position.x)*dt*.16;a.group.rotation.y=Math.sin(Date.now()*.001+a.group.position.x)*.12;}else{a.group.rotation.y=Math.sin(Date.now()*.0008)*.06;}}for(const vlg of villagers){vlg.phase+=dt;vlg.g.position.x+=Math.sin(vlg.phase*.45)*dt*.22;vlg.g.position.z+=Math.cos(vlg.phase*.4)*dt*.18;vlg.l.rotation.x=Math.sin(vlg.phase*3)*.18;vlg.r.rotation.x=-Math.sin(vlg.phase*3)*.18;}if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;if(playerVisual){playerVisual.position.y=playerVisualBaseY+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);}const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
+function update(dt){if(!started)return;dayTime=(dayTime+dt*.018)%1;const daylight=.62+.38*Math.max(0,Math.sin(dayTime*Math.PI*2));sun.intensity=1.15+daylight*1.25;scene.background.setHSL(.55,.42,.42+daylight*.16);scene.fog.color.copy(scene.background);let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);let v=new THREE.Vector3(x,0,z);if(v.lengthSq()>.01){moveTarget=null;marker.visible=false;if(v.length()>1)v.normalize()}else if(moveTarget){v.set(moveTarget.x-player.position.x,0,moveTarget.z-player.position.z);if(v.length()<.32){v.set(0,0,0);moveTarget=null;marker.visible=false}else v.normalize()}const speed=driving?10:5;player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*speed,-26,26);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*speed,-26,26);if(driving){tractor.position.copy(player.position);tractor.rotation.y=player.rotation.y;}for(const cl of clouds){cl.position.x+=dt*.22;if(cl.position.x>32)cl.position.x=-32;}for(const a of farmAnimals){if(a.type==='chicken'){a.group.position.x+=Math.sin(Date.now()*.0007+a.group.position.z)*dt*.22;a.group.position.z+=Math.cos(Date.now()*.0006+a.group.position.x)*dt*.16;a.group.rotation.y=Math.sin(Date.now()*.001+a.group.position.x)*.12;}else{a.group.rotation.y=Math.sin(Date.now()*.0008)*.06;}}for(const vlg of villagers){vlg.phase+=dt;vlg.g.position.x+=Math.sin(vlg.phase*.45)*dt*.22;vlg.g.position.z+=Math.cos(vlg.phase*.4)*dt*.18;vlg.l.rotation.x=Math.sin(vlg.phase*3)*.18;vlg.r.rotation.x=-Math.sin(vlg.phase*3)*.18;}if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
 for(const p of plots){if(p.state==='planted'&&p.until&&Date.now()>p.until){p.state='ready';p.until=0;plantVisual(p)}}
 near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Ürünlerini pazarda sat':near.type==='shop'?'ETKİLEŞ: 5 tohum satın al':near.type==='chicken'?'ETKİLEŞ: Yumurtayı topla': 'ETKİLEŞ: İneği sağ')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
 camera.position.lerp(new THREE.Vector3(player.position.x+(driving?9:7),driving?9:7.5,player.position.z+(driving?12:9)),Math.min(1,dt*3));camera.lookAt(player.position.x,1.05,player.position.z)}
