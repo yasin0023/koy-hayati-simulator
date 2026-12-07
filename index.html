@@ -20,11 +20,13 @@
 #menu h1{font-size:clamp(28px,7vw,42px);margin:0 0 8px}#menu p{line-height:1.55;color:#e0eadf}
 #start{position:relative;z-index:51;pointer-events:auto;cursor:pointer;border:0;border-radius:14px;background:#e9b84f;color:#33240b;font-size:18px;font-weight:900;padding:14px 30px}
 #help{font-size:12px;color:#d4e1d5}
+#loadError{display:none;position:fixed;z-index:100;left:12px;right:12px;top:118px;padding:14px 16px;border-radius:14px;background:#6b1e1eee;color:#fff;font-weight:700;box-shadow:0 8px 28px #0006;white-space:pre-wrap}
 @media(min-width:800px){#stick,#actions{opacity:.72}#task{top:80px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
+<div id="loadError" role="alert">Oyun yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.</div>
 <div id="hud">
  <div id="stats"><div class="panel">🪙 <span id="coins">120</span> TL</div><div class="panel">🌱 Tohum: <span id="seeds">5</span></div><div class="panel">🌾 Buğday: <span id="wheat">0</span></div><div class="panel">🥚 Yumurta: <span id="eggs">0</span></div><div class="panel">🥛 Süt: <span id="milk">0</span></div></div>
  <div id="task" class="panel">📋 Görev: Tarlanı ek, sulayıp hasat et ve pazarda sat.</div>
@@ -37,8 +39,12 @@
 <div id="menu"><div id="menuCard"><div style="font-size:48px">🚜🌻</div><h1>Köy Hayatı<br>Simülatörü</h1><p>Kendi köyüne hoş geldin! Tarlana buğday ek, sula, büyüt ve pazarda satarak çiftliğini geliştir.</p><p id="help">Bilgisayar: WASD / ok tuşları ile yürü, E ile etkileş.<br>Telefon: Gitmek istediğin yere dokun. Yaklaşınca ETKİLEŞ düğmesine bas.</p><button id="start" type="button">KÖYE GİR</button></div></div>
 <script>
 (function(){
- const btn=document.getElementById('start'),menu=document.getElementById('menu');
+ const btn=document.getElementById('start'),menu=document.getElementById('menu'),errorBox=document.getElementById('loadError');
  if(btn&&menu){btn.addEventListener('click',function(){window.__villageStartRequested=true;menu.style.display='none';});}
+ function showError(message){if(!errorBox)return;errorBox.style.display='block';errorBox.textContent='Oyun başlatılamadı. Sayfayı yenile.\nTeknik bilgi: '+String(message||'3D motor yüklenemedi').slice(0,180);}
+ window.addEventListener('error',event=>{if(event.message)showError(event.message);});
+ window.addEventListener('unhandledrejection',event=>showError(event.reason?.message||event.reason));
+ setTimeout(()=>{if(!window.__gameBooted)showError('3D motor 20 saniye içinde yüklenmedi. İnternet bağlantını kontrol et.');},20000);
 })();
 </script>
 <script type="importmap">
@@ -220,7 +226,7 @@ function update(dt){if(!started)return;dayTime=(dayTime+dt*.018)%1;const dayligh
 for(const p of plots){if(p.state==='planted'&&p.until&&Date.now()>p.until){p.state='ready';p.until=0;plantVisual(p)}}
 near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Ürünlerini pazarda sat':near.type==='shop'?'ETKİLEŞ: 5 tohum satın al':near.type==='chicken'?'ETKİLEŞ: Yumurtayı topla': 'ETKİLEŞ: İneği sağ')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
 camera.position.lerp(new THREE.Vector3(player.position.x+(driving?9:7),driving?9:7.5,player.position.z+(driving?12:9)),Math.min(1,dt*3));camera.lookAt(player.position.x,1.05,player.position.z)}
-let last=0;function loop(t){let dt=Math.min((t-last)/1000,.05)||0;last=t;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}loadGame();hud();setInterval(saveGame,2000);requestAnimationFrame(loop);
+let last=0;function loop(t){let dt=Math.min((t-last)/1000,.05)||0;last=t;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}loadGame();hud();setInterval(saveGame,2000);requestAnimationFrame(loop);window.__gameBooted=true;document.getElementById('loadError').style.display='none';
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
 $('act').onclick=interact;$('drive').onclick=()=>{driving=!driving;player.visible=!driving;tractor.visible=driving;tractor.position.set(player.position.x,0,player.position.z);say(driving?'Traktöre bindin! Joystick veya WASD ile sür.':'Traktörden indin.');};$('buy').onclick=()=>{if(Math.hypot(player.position.x,player.position.z+7)<3){if(coins>=30){coins-=30;seeds+=5;hud();say('5 tohum aldın.')}else say('Yeterli paran yok.')}else say('Tohum almak için tarlanın arkasındaki tohum tezgahına yaklaş.')};
 function enterVillage(){started=true;$('menu').style.display='none';say('Köye hoş geldin! Tarlaya yaklaş ve ETKİLEŞ düğmesine bas.');}
