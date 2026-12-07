@@ -22,6 +22,23 @@
 #help{font-size:12px;color:#d4e1d5}
 #loadError{display:none;position:fixed;z-index:100;left:12px;right:12px;top:118px;padding:14px 16px;border-radius:14px;background:#6b1e1eee;color:#fff;font-weight:700;box-shadow:0 8px 28px #0006;white-space:pre-wrap}
 @media(min-width:800px){#stick,#actions{opacity:.72}#task{top:80px}}
+@media(max-width:600px){
+ #stats{top:8px;left:8px;right:8px;gap:5px}
+ .panel{padding:8px 10px;border-radius:12px}
+ #stats .panel{font-size:11px}
+ #task{top:62px;left:8px;max-width:min(300px,78vw);font-size:12px;padding:8px 10px}
+ #actions{right:10px;bottom:calc(18px + env(safe-area-inset-bottom));gap:8px}
+ .action{width:82px;height:66px;border-radius:17px;font-size:12px;line-height:1.25;box-shadow:0 5px 14px #0006}
+ #hint{bottom:calc(18px + env(safe-area-inset-bottom));max-width:calc(100vw - 120px);font-size:12px;padding:9px 11px}
+}
+@media(max-height:600px) and (orientation:landscape){
+ #stats{max-width:72vw}
+ #task{top:58px;max-width:42vw}
+ #actions{right:10px;bottom:10px;flex-direction:row}
+ .action{width:76px;height:54px}
+ #hint{bottom:10px}
+}
+
 </style>
 </head>
 <body>
