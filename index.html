@@ -41,8 +41,12 @@
  if(btn&&menu){btn.addEventListener('click',function(){window.__villageStartRequested=true;menu.style.display='none';});}
 })();
 </script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const root=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8df);scene.fog=new THREE.Fog(0x9bc8df,32,90);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
@@ -140,6 +144,28 @@ const footL=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.38),boots);footL.posit
 const footR=footL.clone();legR.add(footR);
 player.position.set(0,0,7);scene.add(player);
 
+let playerVisual=null,playerVisualBaseY=0;
+const playerLoader=new GLTFLoader();
+playerLoader.load('./assets/farmer-real.glb?v=player1',gltf=>{
+ const model=gltf.scene;
+ let meshCount=0;
+ model.traverse(o=>{if(o.isMesh){meshCount++;o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();o.material.roughness=.86;o.material.metalness=0;}}});
+ const bounds=new THREE.Box3().setFromObject(model);
+ const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ if(!meshCount||!Number.isFinite(size.y)||size.y<0.15||size.y>30){console.warn('Farmer model dimensions invalid; keeping original player.');return;}
+ const scale=1.9/size.y;
+ model.scale.setScalar(scale);
+ model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ model.rotation.y=Math.PI;
+ const oldParts=[...player.children];
+ player.add(model);
+ oldParts.forEach(part=>part.visible=false);
+ playerVisual=model;
+ playerVisualBaseY=model.position.y;
+ console.info('Farmer 3D model loaded:',meshCount,'meshes');
+ },undefined,error=>console.warn('Farmer model failed; original character remains visible.',error));
+
+
 // Harici GLB modelleri geçici olarak kapatıldı. Yerleşik karakter ve hayvan modelleri görünür kalır.
 
 // Güvenli açılış için harici model yükleyicisi kapatıldı; yerleşik çiftçi karakteri kullanılıyor.
@@ -164,7 +190,7 @@ else if(near.type==='market'){const total=wheat*18+eggs*12+milk*22;if(total>0){c
 else if(near.type==='shop'){if(coins>=30){coins-=30;seeds+=5;say('5 tohum satın aldın.');}else say('Tohum için 30 TL gerekiyor.')}
 hud();task()}
 function task(){$('task').textContent=(wheat+eggs+milk)>0?'📋 Görev: Ürünlerini pazara götür ve çiftliğini büyüt.':'📋 Görev: Buğday ek, tavuklardan yumurta ve inekten süt topla.'}
-function update(dt){if(!started)return;dayTime=(dayTime+dt*.018)%1;const daylight=.62+.38*Math.max(0,Math.sin(dayTime*Math.PI*2));sun.intensity=1.15+daylight*1.25;scene.background.setHSL(.55,.42,.42+daylight*.16);scene.fog.color.copy(scene.background);let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);let v=new THREE.Vector3(x,0,z);if(v.lengthSq()>.01){moveTarget=null;marker.visible=false;if(v.length()>1)v.normalize()}else if(moveTarget){v.set(moveTarget.x-player.position.x,0,moveTarget.z-player.position.z);if(v.length()<.32){v.set(0,0,0);moveTarget=null;marker.visible=false}else v.normalize()}const speed=driving?10:5;player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*speed,-26,26);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*speed,-26,26);if(driving){tractor.position.copy(player.position);tractor.rotation.y=player.rotation.y;}for(const cl of clouds){cl.position.x+=dt*.22;if(cl.position.x>32)cl.position.x=-32;}for(const a of farmAnimals){if(a.type==='chicken'){a.group.position.x+=Math.sin(Date.now()*.0007+a.group.position.z)*dt*.22;a.group.position.z+=Math.cos(Date.now()*.0006+a.group.position.x)*dt*.16;a.group.rotation.y=Math.sin(Date.now()*.001+a.group.position.x)*.12;}else{a.group.rotation.y=Math.sin(Date.now()*.0008)*.06;}}for(const vlg of villagers){vlg.phase+=dt;vlg.g.position.x+=Math.sin(vlg.phase*.45)*dt*.22;vlg.g.position.z+=Math.cos(vlg.phase*.4)*dt*.18;vlg.l.rotation.x=Math.sin(vlg.phase*3)*.18;vlg.r.rotation.x=-Math.sin(vlg.phase*3)*.18;}if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
+function update(dt){if(!started)return;dayTime=(dayTime+dt*.018)%1;const daylight=.62+.38*Math.max(0,Math.sin(dayTime*Math.PI*2));sun.intensity=1.15+daylight*1.25;scene.background.setHSL(.55,.42,.42+daylight*.16);scene.fog.color.copy(scene.background);let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);let v=new THREE.Vector3(x,0,z);if(v.lengthSq()>.01){moveTarget=null;marker.visible=false;if(v.length()>1)v.normalize()}else if(moveTarget){v.set(moveTarget.x-player.position.x,0,moveTarget.z-player.position.z);if(v.length()<.32){v.set(0,0,0);moveTarget=null;marker.visible=false}else v.normalize()}const speed=driving?10:5;player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*speed,-26,26);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*speed,-26,26);if(driving){tractor.position.copy(player.position);tractor.rotation.y=player.rotation.y;}for(const cl of clouds){cl.position.x+=dt*.22;if(cl.position.x>32)cl.position.x=-32;}for(const a of farmAnimals){if(a.type==='chicken'){a.group.position.x+=Math.sin(Date.now()*.0007+a.group.position.z)*dt*.22;a.group.position.z+=Math.cos(Date.now()*.0006+a.group.position.x)*dt*.16;a.group.rotation.y=Math.sin(Date.now()*.001+a.group.position.x)*.12;}else{a.group.rotation.y=Math.sin(Date.now()*.0008)*.06;}}for(const vlg of villagers){vlg.phase+=dt;vlg.g.position.x+=Math.sin(vlg.phase*.45)*dt*.22;vlg.g.position.z+=Math.cos(vlg.phase*.4)*dt*.18;vlg.l.rotation.x=Math.sin(vlg.phase*3)*.18;vlg.r.rotation.x=-Math.sin(vlg.phase*3)*.18;}if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;if(playerVisual){playerVisual.position.y=playerVisualBaseY+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);}const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
 for(const p of plots){if(p.state==='planted'&&p.until&&Date.now()>p.until){p.state='ready';p.until=0;plantVisual(p)}}
 near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Ürünlerini pazarda sat':near.type==='shop'?'ETKİLEŞ: 5 tohum satın al':near.type==='chicken'?'ETKİLEŞ: Yumurtayı topla': 'ETKİLEŞ: İneği sağ')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
 camera.position.lerp(new THREE.Vector3(player.position.x+(driving?9:7),driving?9:7.5,player.position.z+(driving?12:9)),Math.min(1,dt*3));camera.lookAt(player.position.x,1.05,player.position.z)}
