@@ -26,13 +26,13 @@
 <body>
 <div id="game"></div>
 <div id="hud">
- <div id="stats"><div class="panel">🪙 <span id="coins">120</span> TL</div><div class="panel">🌱 Tohum: <span id="seeds">5</span></div><div class="panel">🌾 Buğday: <span id="wheat">0</span></div></div>
+ <div id="stats"><div class="panel">🪙 <span id="coins">120</span> TL</div><div class="panel">🌱 Tohum: <span id="seeds">5</span></div><div class="panel">🌾 Buğday: <span id="wheat">0</span></div><div class="panel">🥚 Yumurta: <span id="eggs">0</span></div><div class="panel">🥛 Süt: <span id="milk">0</span></div></div>
  <div id="task" class="panel">📋 Görev: Tarlanı ek, sulayıp hasat et ve pazarda sat.</div>
  <div id="hint" class="panel">Başlamak için oyuna gir</div>
 </div>
 <div id="controls">
  <div id="stick"><div id="nub"></div></div>
- <div id="actions"><button class="action" id="act">ETKİLEŞ</button><button class="action" id="buy">TOHUM AL<br>30 TL</button></div>
+ <div id="actions"><button class="action" id="act">ETKİLEŞ</button><button class="action" id="drive">🚜 TRAKTÖR</button><button class="action" id="buy">TOHUM AL<br>30 TL</button></div>
 </div>
 <div id="menu"><div id="menuCard"><div style="font-size:48px">🚜🌻</div><h1>Köy Hayatı<br>Simülatörü</h1><p>Kendi köyüne hoş geldin! Tarlana buğday ek, sula, büyüt ve pazarda satarak çiftliğini geliştir.</p><p id="help">Bilgisayar: WASD / ok tuşları ile yürü, E ile etkileş.<br>Telefon: Sol joystick ile yürü, ETKİLEŞ ile işlem yap.</p><button id="start">KÖYE GİR</button></div></div>
 <script type="module">
@@ -40,12 +40,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const root=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8df);scene.fog=new THREE.Fog(0x9bc8df,32,90);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xe4f4ff,0x61754a,2));
-const sun=new THREE.DirectionalLight(0xffedc4,2.1);sun.position.set(-12,24,10);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedc4,2.3);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
 const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:1});
 const green=mat(0x65934b),darkGreen=mat(0x315c35),wood=mat(0x80512f),cream=mat(0xe6d6ae),roof=mat(0x8d4333),soil=mat(0x805b36),path=mat(0xb69a6b),gold=mat(0xd5aa37),blue=mat(0x4c8fb0);
-function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function tree(x,z){const t=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,6),wood);trunk.position.y=.75;t.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),darkGreen);crown.position.y=2;t.add(crown);t.position.set(x,0,z);scene.add(t)}
 // landscape
 box(100,.3,100,green,0,-.22,0);box(100,.12,7,path,0,-.04,3);
@@ -66,6 +66,31 @@ for(const x of [7.9,10.1]){box(.7,.8,.12,glass,x,1.75,-5.94)}
 for(let i=0;i<8;i++){const x=-5+i*1.45;const post=box(.12,.8,.12,fenceMat,x,.4,5.5);box(.12,.8,.12,fenceMat,x,.4,8.5)}
 box(5.1,.12,.12,fenceMat,.25,.62,5.5);box(5.1,.12,.12,fenceMat,.25,.62,8.5);
 for(let i=0;i<12;i++){const x=-17+(i%6)*1.1,z=4+Math.floor(i/6)*1.2;const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,6,5),mat(i%2?0xe5bd55:0xd77d76));flower.position.set(x,.25,z);scene.add(flower);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.35,5),leaf);stem.position.set(x,.08,z);scene.add(stem)}
+
+
+// Daha canlı çiftlik: tavuk kümesi, inek, hareketli köylüler, traktör ve bulutlar
+const white=mat(0xf0e8d4),red=mat(0x9f3e32),black=mat(0x29251f),cowWhite=mat(0xe8e3d6),cowSpot=mat(0x55483d),comb=mat(0xc84a38),wheelMat=mat(0x242424),metal=mat(0x64747b);
+function animalPart(g,geo,m,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o}
+function makeChicken(x,z){const g=new THREE.Group();animalPart(g,new THREE.SphereGeometry(.34,9,7),white,0,.55,0,1,.85,1.2);animalPart(g,new THREE.SphereGeometry(.19,8,7),white,0,.83,.22);animalPart(g,new THREE.ConeGeometry(.07,.17,5),comb,0,1.04,.22);for(const s of [-1,1]){animalPart(g,new THREE.ConeGeometry(.035,.18,5),gold,s*.13,.27,0);animalPart(g,new THREE.SphereGeometry(.035,5,5),black,s*.08,.86,.39)}g.position.set(x,0,z);scene.add(g);return g}
+function makeCow(x,z){const g=new THREE.Group();animalPart(g,new THREE.BoxGeometry(1.45,.85,.72),cowWhite,0,.95,0);animalPart(g,new THREE.SphereGeometry(.42,9,7),cowWhite,.72,1.08,.04);animalPart(g,new THREE.SphereGeometry(.23,8,7),skin,.99,.92,.18,1,.7,.7);for(const s of [-1,1]){animalPart(g,new THREE.ConeGeometry(.11,.38,6),cowWhite,.48,1.48,s*.34);animalPart(g,new THREE.SphereGeometry(.07,6,5),black,.85,1.22,s*.2);animalPart(g,new THREE.CylinderGeometry(.07,.09,.58,6),cowWhite,s*.48,.34,-.22);animalPart(g,new THREE.SphereGeometry(.17,7,6),cowSpot,s*.3,1.25,-.3)}const tail=animalPart(g,new THREE.CylinderGeometry(.035,.05,.7,5),cowSpot,-.78,1.05,-.03);tail.rotation.z=-.5;g.position.set(x,0,z);scene.add(g);return g}
+const farmAnimals=[{type:'chicken',group:makeChicken(-7,-10),ready:true},{type:'chicken',group:makeChicken(-5.8,-9.6),ready:false},{type:'chicken',group:makeChicken(-7.8,-8.9),ready:true},{type:'cow',group:makeCow(11,-5),ready:true}];
+for(let i=0;i<4;i++){const px=-10+(i%2)*2.3,pz=-12+Math.floor(i/2)*1.5;box(.12,.75,.12,fenceMat,px,.37,pz)}
+box(2.8,.12,.12,fenceMat,-9,.65,-10.5);box(.12,.12,2.8,fenceMat,-11,.65,-11.25);
+const villagerMats=[mat(0x9c5b42),mat(0x426a87),mat(0x777044)];
+const villagers=[];
+function makeVillager(x,z,index){const g=new THREE.Group();animalPart(g,new THREE.BoxGeometry(.55,.78,.35),villagerMats[index%3],0,1.03,0);animalPart(g,new THREE.SphereGeometry(.23,9,8),skin,0,1.62,0);animalPart(g,new THREE.CylinderGeometry(.25,.25,.08,8),hatMat,0,1.86,0);const l=limb(g,.09,.11,.5,pants,-.16,.65,0),r=limb(g,.09,.11,.5,pants,.16,.65,0);g.position.set(x,0,z);scene.add(g);villagers.push({g,l,r,phase:index*2,home:new THREE.Vector3(x,0,z),target:new THREE.Vector3(x+(index%2?3:-3),0,z+2)});}
+makeVillager(-14,1,0);makeVillager(5,10,1);makeVillager(13,-1,2);
+const tractor=new THREE.Group();const tractorGreen=mat(0x4c813e);
+animalPart(tractor,new THREE.BoxGeometry(1.45,.65,2.1),tractorGreen,0,.95,0);
+animalPart(tractor,new THREE.BoxGeometry(1.15,.95,.95),tractorGreen,0,1.55,-.35);
+animalPart(tractor,new THREE.BoxGeometry(.82,.62,.05),glass,0,1.65,.14);
+animalPart(tractor,new THREE.BoxGeometry(.22,.18,.6),gold,0,1.08,-1.1);
+for(const s of [-1,1]){for(const z of [-.68,.68]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(z<0?.48:.32,z<0?.48:.32,.22,12),wheelMat);wheel.rotation.z=Math.PI/2;wheel.position.set(s*.78,.48,z);wheel.castShadow=true;tractor.add(wheel)}}
+tractor.visible=false;scene.add(tractor);
+const clouds=[];for(let i=0;i<7;i++){const g=new THREE.Group();for(let j=0;j<4;j++)animalPart(g,new THREE.SphereGeometry(.8,7,6),mat(0xf4f5f1),j*.65,.1+(j%2)*.25,0,1.3,.7,1);g.position.set(-25+i*9,13+(i%3),-22-(i%2)*10);scene.add(g);clouds.push(g)}
+// Taşlı patika kenarları ve tarla sulama kuyusu
+for(let i=0;i<30;i++){const x=-24+i*1.6;const peb=new THREE.Mesh(new THREE.DodecahedronGeometry(.12+(i%3)*.04,0),mat(i%2?0x898779:0xaaa18d));peb.position.set(x,.03,6.8+Math.sin(i)*.35);peb.castShadow=true;scene.add(peb)}
+const well=new THREE.Group();animalPart(well,new THREE.CylinderGeometry(.75,.82,.55,10),wood,0,.3,0);animalPart(well,new THREE.CylinderGeometry(.58,.58,.1,10),metal,0,.62,0);animalPart(well,new THREE.CylinderGeometry(.07,.07,1.6,7),wood,-.8,1.2,0);animalPart(well,new THREE.CylinderGeometry(.07,.07,1.6,7),wood,.8,1.2,0);animalPart(well,new THREE.ConeGeometry(1.1,.65,4),roof,0,2.2,0);well.position.set(14,0,7);scene.add(well);
 
 const plots=[];for(let i=0;i<6;i++){let x=(i%3)*2.4-2.4,z=-1+Math.floor(i/3)*2.4;let p=box(2.1,.18,2.1,soil,x,.03,z);p.userData.plot=i;plots.push({x,z,state:'empty',until:0,plant:null})}
 
@@ -88,30 +113,30 @@ const footL=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.38),boots);footL.posit
 const footR=footL.clone();legR.add(footR);
 player.position.set(0,0,7);scene.add(player);
 let walkClock=0;
-let coins=120,seeds=5,wheat=0,started=false,near=null;const keys={};let joy={x:0,y:0};
+let coins=120,seeds=5,wheat=0,eggs=0,milk=0,started=false,near=null,driving=false,dayTime=0;const keys={};let joy={x:0,y:0};
 const $=id=>document.getElementById(id);
-function saveGame(){try{localStorage.setItem('koy-hayati-save',JSON.stringify({coins,seeds,wheat,player:{x:player.position.x,z:player.position.z},plots:plots.map(p=>({state:p.state,remaining:p.state==='planted'?Math.max(0,p.until-Date.now()):0}))}))}catch(e){}}
-function loadGame(){try{const s=JSON.parse(localStorage.getItem('koy-hayati-save')||'null');if(!s)return;coins=Number(s.coins??120);seeds=Number(s.seeds??5);wheat=Number(s.wheat??0);if(s.player){player.position.x=Number(s.player.x)||0;player.position.z=Number(s.player.z)||7}if(Array.isArray(s.plots))s.plots.forEach((v,i)=>{if(!plots[i])return;plots[i].state=['empty','planted','ready'].includes(v.state)?v.state:'empty';plots[i].until=plots[i].state==='planted'?Date.now()+Math.max(0,Number(v.remaining)||0):0;plantVisual(plots[i])});}catch(e){}}
-function hud(){ $('coins').textContent=coins;$('seeds').textContent=seeds;$('wheat').textContent=wheat;saveGame();}
+function saveGame(){try{localStorage.setItem('koy-hayati-save',JSON.stringify({coins,seeds,wheat,eggs,milk,player:{x:player.position.x,z:player.position.z},plots:plots.map(p=>({state:p.state,remaining:p.state==='planted'?Math.max(0,p.until-Date.now()):0}))}))}catch(e){}}
+function loadGame(){try{const s=JSON.parse(localStorage.getItem('koy-hayati-save')||'null');if(!s)return;coins=Number(s.coins??120);seeds=Number(s.seeds??5);wheat=Number(s.wheat??0);eggs=Number(s.eggs??0);milk=Number(s.milk??0);if(s.player){player.position.x=Number(s.player.x)||0;player.position.z=Number(s.player.z)||7}if(Array.isArray(s.plots))s.plots.forEach((v,i)=>{if(!plots[i])return;plots[i].state=['empty','planted','ready'].includes(v.state)?v.state:'empty';plots[i].until=plots[i].state==='planted'?Date.now()+Math.max(0,Number(v.remaining)||0):0;plantVisual(plots[i])});}catch(e){}}
+function hud(){ $('coins').textContent=coins;$('seeds').textContent=seeds;$('wheat').textContent=wheat;$('eggs').textContent=eggs;$('milk').textContent=milk;saveGame();}
 function say(t){$('hint').textContent=t}
-function nearest(){let best=null,dist=2.8;for(const p of plots){let d=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(d<dist){best={type:'plot',obj:p};dist=d}}
+function nearest(){let best=null,dist=3.2;for(const a of farmAnimals){const d=Math.hypot(player.position.x-a.group.position.x,player.position.z-a.group.position.z);if(d<dist){best={type:a.type,obj:a};dist=d}}for(const p of plots){let d=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(d<dist){best={type:'plot',obj:p};dist=d}}
 let md=Math.hypot(player.position.x,player.position.z-12);if(md<3.2&&md<dist){best={type:'market'};dist=md}
 let sd=Math.hypot(player.position.x,player.position.z+7);if(sd<3&&sd<dist){best={type:'shop'};dist=sd}
 return best}
 function plantVisual(p){if(p.plant){scene.remove(p.plant);p.plant=null}if(p.state==='planted'||p.state==='ready'){let g=new THREE.Group();let h=p.state==='ready'?1.1:.48;for(let j=0;j<5;j++){let stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,h,5),mat(0x79a83c));stem.position.set((j-2)*.18,h/2,0);g.add(stem);if(p.state==='ready'){let ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.38,5),gold);ear.position.set((j-2)*.18,h+.12,0);g.add(ear)}}g.position.set(p.x,.14,p.z);scene.add(g);p.plant=g}}
 function interact(){if(!started)return;near=nearest();if(!near){say('Bir tarla, pazar veya tohum satıcısına yaklaş.');return}
-if(near.type==='plot'){let p=near.obj;if(p.state==='empty'){if(seeds<1){say('Tohumun yok! Tohum almak için satıcıya git.');return}seeds--;p.state='planted';p.until=Date.now()+12000;plantVisual(p);say('Buğday ekildi! Büyümesi için sulama yap.')}else if(p.state==='planted'){p.state='ready';p.until=0;plantVisual(p);say('Suladın! Buğday hasada hazır.')}else if(p.state==='ready'){p.state='empty';plantVisual(p);wheat+=3;say('Hasat tamam! 3 buğday topladın. Pazarda satabilirsin.')} }
-else if(near.type==='market'){if(wheat>0){coins+=wheat*18;say(wheat+' buğdayı sattın. '+(wheat*18)+' TL kazandın!');wheat=0}else say('Satacak buğdayın yok. Önce tarlayı hasat et.')}
+if(near.type==='chicken'){if(near.obj.ready){eggs++;near.obj.ready=false;setTimeout(()=>near.obj.ready=true,18000);say('Tavuktan bir yumurta topladın! 🥚')}else say('Tavuk birazdan yumurtlayacak.')}else if(near.type==='cow'){if(near.obj.ready){milk++;near.obj.ready=false;setTimeout(()=>near.obj.ready=true,22000);say('İneği sağdın, bir süt aldın! 🥛')}else say('İnek dinleniyor. Biraz sonra tekrar gel.')}else if(near.type==='plot'){let p=near.obj;if(p.state==='empty'){if(seeds<1){say('Tohumun yok! Tohum almak için satıcıya git.');return}seeds--;p.state='planted';p.until=Date.now()+12000;plantVisual(p);say('Buğday ekildi! Büyümesi için sulama yap.')}else if(p.state==='planted'){p.state='ready';p.until=0;plantVisual(p);say('Suladın! Buğday hasada hazır.')}else if(p.state==='ready'){p.state='empty';plantVisual(p);wheat+=3;say('Hasat tamam! 3 buğday topladın. Pazarda satabilirsin.')} }
+else if(near.type==='market'){const total=wheat*18+eggs*12+milk*22;if(total>0){coins+=total;say('Ürünlerini sattın. '+total+' TL kazandın!');wheat=0;eggs=0;milk=0}else say('Satacak ürünün yok. Hasat yap veya hayvan ürünlerini topla.')}
 else if(near.type==='shop'){if(coins>=30){coins-=30;seeds+=5;say('5 tohum satın aldın.');}else say('Tohum için 30 TL gerekiyor.')}
 hud();task()}
 function task(){let done=plots.some(p=>p.state==='empty')&&wheat>0;$('task').textContent=wheat>0?'📋 Görev: Hasadını pazarda sat.':'📋 Görev: Tarlaya yaklaş, ekim yap, sulayıp hasat et.'}
-function update(dt){if(!started)return;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;let v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*5,-22,22);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*5,-22,22);if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
+function update(dt){if(!started)return;dayTime=(dayTime+dt*.018)%1;const daylight=.62+.38*Math.max(0,Math.sin(dayTime*Math.PI*2));sun.intensity=1.15+daylight*1.25;scene.background.setHSL(.55,.42,.42+daylight*.16);scene.fog.color.copy(scene.background);let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;let v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();const speed=driving?10:5;player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*speed,-26,26);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*speed,-26,26);if(driving){tractor.position.copy(player.position);tractor.rotation.y=player.rotation.y;}for(const cl of clouds){cl.position.x+=dt*.22;if(cl.position.x>32)cl.position.x=-32;}for(const a of farmAnimals){if(a.type==='chicken'){a.group.position.x+=Math.sin(Date.now()*.0007+a.group.position.z)*dt*.22;a.group.position.z+=Math.cos(Date.now()*.0006+a.group.position.x)*dt*.16;a.group.rotation.y=Math.sin(Date.now()*.001+a.group.position.x)*.12;}else{a.group.rotation.y=Math.sin(Date.now()*.0008)*.06;}}for(const vlg of villagers){vlg.phase+=dt;vlg.g.position.x+=Math.sin(vlg.phase*.45)*dt*.22;vlg.g.position.z+=Math.cos(vlg.phase*.4)*dt*.18;vlg.l.rotation.x=Math.sin(vlg.phase*3)*.18;vlg.r.rotation.x=-Math.sin(vlg.phase*3)*.18;}if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
 for(const p of plots){if(p.state==='planted'&&p.until&&Date.now()>p.until){p.state='ready';p.until=0;plantVisual(p)}}
-near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Buğdayını pazarda sat':'ETKİLEŞ: 5 tohum satın al')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
-camera.position.lerp(new THREE.Vector3(player.position.x+7,7.5,player.position.z+9),Math.min(1,dt*3));camera.lookAt(player.position.x,1.05,player.position.z)}
+near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Ürünlerini pazarda sat':near.type==='shop'?'ETKİLEŞ: 5 tohum satın al':near.type==='chicken'?'ETKİLEŞ: Yumurtayı topla': 'ETKİLEŞ: İneği sağ')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
+camera.position.lerp(new THREE.Vector3(player.position.x+(driving?9:7),driving?9:7.5,player.position.z+(driving?12:9)),Math.min(1,dt*3));camera.lookAt(player.position.x,1.05,player.position.z)}
 let last=0;function loop(t){let dt=Math.min((t-last)/1000,.05)||0;last=t;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}loadGame();hud();setInterval(saveGame,2000);requestAnimationFrame(loop);
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
-$('act').onclick=interact;$('buy').onclick=()=>{if(Math.hypot(player.position.x,player.position.z+7)<3){if(coins>=30){coins-=30;seeds+=5;hud();say('5 tohum aldın.')}else say('Yeterli paran yok.')}else say('Tohum almak için tarlanın arkasındaki tohum tezgahına yaklaş.')};
+$('act').onclick=interact;$('drive').onclick=()=>{driving=!driving;player.visible=!driving;tractor.visible=driving;tractor.position.set(player.position.x,0,player.position.z);say(driving?'Traktöre bindin! Joystick veya WASD ile sür.':'Traktörden indin.');};$('buy').onclick=()=>{if(Math.hypot(player.position.x,player.position.z+7)<3){if(coins>=30){coins-=30;seeds+=5;hud();say('5 tohum aldın.')}else say('Yeterli paran yok.')}else say('Tohum almak için tarlanın arkasındaki tohum tezgahına yaklaş.')};
 $('start').onclick=()=>{$('menu').style.display='none';started=true;say('Tarlaya yaklaş ve ETKİLEŞ düğmesine bas.');};
 const stick=$('stick'),nub=$('nub');let active=false;function moveJoy(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,m=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);nub.style.left=(34+Math.cos(a)*m)+'px';nub.style.top=(34+Math.sin(a)*m)+'px';joy.x=Math.cos(a)*m/38;joy.y=Math.sin(a)*m/38}
 stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function stop(){active=false;joy={x:0,y:0};nub.style.left='34px';nub.style.top='34px'}stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
