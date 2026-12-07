@@ -1,40 +1,39 @@
 # Köy Hayatı Simülatörü 🚜
 
-Telefon ve bilgisayarda tarayıcı üzerinden oynanan, üçüncü şahıs kameralı 3D köy ve çiftlik oyunu.
+Mobil ve masaüstü tarayıcılarında oynanan 3D çiftlik ve köy yaşamı oyunu.
 
-## Oynanabilir özellikler
+## Oynanış
 
-- Dokunulan zemine otomatik yürüme; bilgisayarda WASD / yön tuşları
-- Mobilde ekrandaki ETKİLEŞ düğmesi; bilgisayarda E tuşu
-- Buğday ekme, sulama, büyüme süresi, hasat ve pazarda satış
-- Tohum dükkânı ve oyun içi para ekonomisi
-- Tavuklardan yumurta, inekten süt toplama; hayvanların üretim bekleme süreleri
-- Traktöre binme ve köy içinde sürme
-- Beş aşamalı başlangıç görevi ve görev ödülü
-- Oyuncu konumu, para, ürünler, ekinler, hayvan üretim süreleri ve görev ilerlemesi için otomatik kayıt
-- Gerçek çiftçi, animasyonlu inek ve CC0 tavuk 3D modelleri; yükleme başarısız olursa yerleşik modeller yedek olarak görünür
+- **Hareket:** Telefonda zemine dokunarak hedef seç; bilgisayarda WASD veya yön tuşlarını kullan.
+- **Etkileşim:** Yakındaki nesne için ETKİLEŞ düğmesine veya bilgisayarda E tuşuna bas.
+- **Çanta:** Ürünlerini, tohumlarını ve malzemelerini gör; alet seç.
+- **Traktör:** Traktör düğmesiyle araca binip in; hareket kontrolleriyle sür.
+- **Kayıt:** Para, gün, çiftlik seviyesi, envanter, oyuncu konumu, ekinler ve hayvan üretimi bu cihazda otomatik kaydedilir.
 
-## Oynama
+## Çiftlik sistemleri
 
-GitHub Pages: https://yasin0023.github.io/koy-hayati-simulator/
+- 4 ürün: buğday, mısır, havuç ve domates
+- 12 ekim alanı; ekme, büyüme, sulama, hasat ve ürün toplama
+- Tavuk, inek ve koyun; yemleme ve yumurta, süt, yün üretimi
+- Köy pazarı: ürünleri tek tek veya topluca satma
+- Tohum ve malzeme dükkânı
+- Ambar, çiftlik geliştirmeleri ve seviye bazlı satış bonusu
+- Gün döngüsü ve yeni güne geçiş
+- 6 aşamalı başlangıç görevi
 
-İlk açılışta **KÖYE GİR** düğmesine bas. Telefonunda gitmek istediğin zemine dokun; karakter oraya yürür. Yakındaki tarla, hayvan, pazar veya dükkân için **ETKİLEŞ** düğmesini kullan.
+## Başlat
 
-## Kontroller
+https://yasin0023.github.io/koy-hayati-simulator/
 
-| İşlem | Telefon | Bilgisayar |
-|---|---|---|
-| Yürüme | Gitmek istediğin zemine dokun | WASD / yön tuşları |
-| Etkileşim | ETKİLEŞ düğmesi | E |
-| Traktör | TRAKTÖR düğmesi | TRAKTÖR düğmesi |
+İlk açılışta **KÖYE GİR** düğmesine bas. Oyun ilerlemesi aynı tarayıcı ve cihazda saklanır; tarayıcı verileri temizlenirse kayıt da silinebilir.
 
-## Geliştirme ve yayınlama
+## Teknik bilgiler
 
-- Three.js 0.160.0, jsDelivr üzerinden yüklenir; ilk açılışta internet bağlantısı gerekir.
-- Çiftçi ve inek GLB varlıkları assets klasöründe tutulur; tavuk modeli Mint'in CC0 CDN adresinden yüklenir.
-- GitHub Actions, yayınlamadan önce JavaScript sözdizimini ve GLB dosyalarının başlık/JSON yapısını kontrol eder.
-- Oyun geliştirme aşamasındadır. Yeni içerikler mevcut kayıt sistemini bozmadan eklenecektir.
+- Three.js 0.160.0
+- GitHub Pages ile yayınlama
+- GitHub Actions, yayınlamadan önce JavaScript sözdizimini ve yerel GLB modellerinin dosya yapısını doğrular.
+- Çiftçi ve inek için yerel GLB modelleri, yükleme başarısız olursa görünür kalan yerleşik karakter/hayvan modelleri kullanılır.
 
-## Varlık lisansları
+## 3D varlık lisansları
 
-3D model kaynakları ve lisans bilgileri için ASSET_CREDITS.md dosyasına bak.
+Kaynaklar ve lisanslar için [ASSET_CREDITS.md](ASSET_CREDITS.md) dosyasına bak.
