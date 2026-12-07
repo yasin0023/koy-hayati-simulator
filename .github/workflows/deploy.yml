@@ -23,6 +23,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate game JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text()
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit("Game module script not found")
+          Path("/tmp/game.mjs").write_text(match.group(1))
+          PY
+          node --check /tmp/game.mjs
+      - name: Validate 3D model files
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, struct
+          for name in ("assets/farmer-real.glb", "assets/cow-real.glb"):
+              data = Path(name).read_bytes()
+              if data[:4] != b"glTF":
+                  raise SystemExit(f"{name}: invalid GLB magic")
+              version, total = struct.unpack_from("<II", data, 4)
+              chunk_len, chunk_type = struct.unpack_from("<II", data, 12)
+              if version != 2 or total != len(data) or chunk_type != 0x4E4F534A:
+                  raise SystemExit(f"{name}: invalid GLB header")
+              json.loads(data[20:20 + chunk_len])
+              print(f"{name}: OK ({len(data)} bytes)")
+          PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
