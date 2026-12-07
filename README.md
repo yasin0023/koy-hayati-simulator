@@ -12,7 +12,7 @@ Telefon ve bilgisayarda tarayıcı üzerinden oynanan, üçüncü şahıs kamera
 - Traktöre binme ve köy içinde sürme
 - Beş aşamalı başlangıç görevi ve görev ödülü
 - Oyuncu konumu, para, ürünler, ekinler, hayvan üretim süreleri ve görev ilerlemesi için otomatik kayıt
-- Gerçek çiftçi GLB modeli yüklenirken yerleşik karakterin yedek olarak görünür kalması
+- Gerçek çiftçi, animasyonlu inek ve CC0 tavuk 3D modelleri; yükleme başarısız olursa yerleşik modeller yedek olarak görünür
 
 ## Oynama
 
@@ -31,7 +31,7 @@ GitHub Pages: https://yasin0023.github.io/koy-hayati-simulator/
 ## Geliştirme ve yayınlama
 
 - Three.js 0.160.0, jsDelivr üzerinden yüklenir; ilk açılışta internet bağlantısı gerekir.
-- Çiftçi modeli ve inek modeli için GLB varlıkları assets klasöründe tutulur.
+- Çiftçi ve inek GLB varlıkları assets klasöründe tutulur; tavuk modeli Mint'in CC0 CDN adresinden yüklenir.
 - GitHub Actions, yayınlamadan önce JavaScript sözdizimini ve GLB dosyalarının başlık/JSON yapısını kontrol eder.
 - Oyun geliştirme aşamasındadır. Yeni içerikler mevcut kayıt sistemini bozmadan eklenecektir.
 
