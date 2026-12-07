@@ -55,8 +55,39 @@ box(5,3.2,4,cream,-9,1.6,-7);let r1=new THREE.Mesh(new THREE.ConeGeometry(3.8,2.
 box(4.5,2.8,4,wood,9,1.4,-8);let r2=new THREE.Mesh(new THREE.ConeGeometry(3.5,1.8,4),roof);r2.rotation.y=Math.PI/4;r2.position.set(9,3.5,-8);scene.add(r2);
 // seed stall and market
 box(2.8,1.8,2,wood,0,.9,-7);box(3.2,.2,2.4,roof,0,1.9,-7);box(4,2.8,3,cream,0,1.4,12);box(4.6,.25,3.6,roof,0,2.9,12);box(1.4,1.4,.15,wood,0,.8,10.43);
+
+// Köy ayrıntıları: çitler, kapılar, pencereler, fenerler ve küçük bahçe
+const fenceMat=mat(0x9a7045),glass=mat(0x83b8c5),leaf=mat(0x47763c);
+function fence(x,z,length,alongX=true){for(let i=0;i<=length;i+=1.6){box(.13,.9,.13,fenceMat,x+(alongX?i:0),.45,z+(alongX?0:i))}box(alongX?length:.1,.12,.12,fenceMat,x+ (alongX?length/2:0),.62,z+(alongX?0:length/2));box(alongX?length:.1,.12,.12,fenceMat,x+(alongX?length/2:0),.3,z+(alongX?0:length/2))}
+fence(-13,-11,7,true);fence(-13,-11,5,false);fence(5,-11,7,true);
+for(const x of [-10.1,-7.9]){box(.72,.85,.12,wood,x,1.8,-4.94);box(.56,.68,.05,glass,x,1.82,-4.86)}
+box(1.05,1.7,.12,wood,-9,.85,-4.92);
+for(const x of [7.9,10.1]){box(.7,.8,.12,glass,x,1.75,-5.94)}
+for(let i=0;i<8;i++){const x=-5+i*1.45;const post=box(.12,.8,.12,fenceMat,x,.4,5.5);box(.12,.8,.12,fenceMat,x,.4,8.5)}
+box(5.1,.12,.12,fenceMat,.25,.62,5.5);box(5.1,.12,.12,fenceMat,.25,.62,8.5);
+for(let i=0;i<12;i++){const x=-17+(i%6)*1.1,z=4+Math.floor(i/6)*1.2;const flower=new THREE.Mesh(new THREE.SphereGeometry(.13,6,5),mat(i%2?0xe5bd55:0xd77d76));flower.position.set(x,.25,z);scene.add(flower);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,.35,5),leaf);stem.position.set(x,.08,z);scene.add(stem)}
+
 const plots=[];for(let i=0;i<6;i++){let x=(i%3)*2.4-2.4,z=-1+Math.floor(i/3)*2.4;let p=box(2.1,.18,2.1,soil,x,.03,z);p.userData.plot=i;plots.push({x,z,state:'empty',until:0,plant:null})}
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,3,6),blue);body.position.y=.85;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,8,8),mat(0xd9a77e));head.position.y=1.55;player.add(head);player.position.set(0,0,7);scene.add(player);
+
+// Low-poly çiftçi karakteri: gövde, yüz, şapka, kollar ve hareketli bacaklar
+const player=new THREE.Group();
+const skin=mat(0xd99f73), shirt=mat(0x3d7650), pants=mat(0x344b68), boots=mat(0x493322), hatMat=mat(0xc69a45), hair=mat(0x493326), eyeMat=mat(0x241d18);
+function limb(parent,r1,r2,len,m,x,y,z){const pivot=new THREE.Group();pivot.position.set(x,y,z);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,7),m);mesh.position.y=-len/2;pivot.add(mesh);parent.add(pivot);return pivot}
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.72,.88,.42),shirt);torso.position.y=1.12;player.add(torso);
+const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.18,7),skin);neck.position.y=1.62;player.add(neck);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,10,8),skin);head.scale.set(.9,1.08,.9);head.position.y=1.88;player.add(head);
+const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.295,9,6,0,Math.PI*2,0,Math.PI*.52),hair);hairCap.position.set(0,2.02,0);player.add(hairCap);
+const hatBrim=new THREE.Mesh(new THREE.CylinderGeometry(.39,.39,.07,10),hatMat);hatBrim.position.y=2.18;player.add(hatBrim);
+const hatTop=new THREE.Mesh(new THREE.CylinderGeometry(.25,.29,.24,9),hatMat);hatTop.position.y=2.32;player.add(hatTop);
+for(const side of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,6,6),eyeMat);eye.position.set(side*.105,1.91,.255);player.add(eye)}
+const armL=limb(player,.115,.14,.63,shirt,-.46,1.43,0),armR=limb(player,.115,.14,.63,shirt,.46,1.43,0);
+const handL=new THREE.Mesh(new THREE.SphereGeometry(.12,7,6),skin);handL.position.y=-.64;armL.add(handL);
+const handR=handL.clone();armR.add(handR);
+const legL=limb(player,.14,.17,.68,pants,-.2,.73,0),legR=limb(player,.14,.17,.68,pants,.2,.73,0);
+const footL=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.38),boots);footL.position.set(0,-.67,.09);legL.add(footL);
+const footR=footL.clone();legR.add(footR);
+player.position.set(0,0,7);scene.add(player);
+let walkClock=0;
 let coins=120,seeds=5,wheat=0,started=false,near=null;const keys={};let joy={x:0,y:0};
 const $=id=>document.getElementById(id);
 function saveGame(){try{localStorage.setItem('koy-hayati-save',JSON.stringify({coins,seeds,wheat,player:{x:player.position.x,z:player.position.z},plots:plots.map(p=>({state:p.state,remaining:p.state==='planted'?Math.max(0,p.until-Date.now()):0}))}))}catch(e){}}
@@ -74,10 +105,10 @@ else if(near.type==='market'){if(wheat>0){coins+=wheat*18;say(wheat+' buğdayı 
 else if(near.type==='shop'){if(coins>=30){coins-=30;seeds+=5;say('5 tohum satın aldın.');}else say('Tohum için 30 TL gerekiyor.')}
 hud();task()}
 function task(){let done=plots.some(p=>p.state==='empty')&&wheat>0;$('task').textContent=wheat>0?'📋 Görev: Hasadını pazarda sat.':'📋 Görev: Tarlaya yaklaş, ekim yap, sulayıp hasat et.'}
-function update(dt){if(!started)return;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;let v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*5,-22,22);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*5,-22,22);if(v.lengthSq()>.01)player.rotation.y=Math.atan2(v.x,v.z);
+function update(dt){if(!started)return;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;let v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*5,-22,22);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*5,-22,22);if(v.lengthSq()>.01){player.rotation.y=Math.atan2(v.x,v.z);walkClock+=dt*10}else walkClock*=.82;const swing=Math.sin(walkClock)*Math.min(1,v.length());legL.rotation.x=swing*.62;legR.rotation.x=-swing*.62;armL.rotation.x=-swing*.48;armR.rotation.x=swing*.48;torso.position.y=1.12+(v.lengthSq()>.01?Math.abs(Math.sin(walkClock*2))*.035:0);
 for(const p of plots){if(p.state==='planted'&&p.until&&Date.now()>p.until){p.state='ready';p.until=0;plantVisual(p)}}
 near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Buğdayını pazarda sat':'ETKİLEŞ: 5 tohum satın al')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
-camera.position.lerp(new THREE.Vector3(player.position.x+10,11,player.position.z+13),Math.min(1,dt*3));camera.lookAt(player.position.x,0.7,player.position.z)}
+camera.position.lerp(new THREE.Vector3(player.position.x+7,7.5,player.position.z+9),Math.min(1,dt*3));camera.lookAt(player.position.x,1.05,player.position.z)}
 let last=0;function loop(t){let dt=Math.min((t-last)/1000,.05)||0;last=t;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}loadGame();hud();setInterval(saveGame,2000);requestAnimationFrame(loop);
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
 $('act').onclick=interact;$('buy').onclick=()=>{if(Math.hypot(player.position.x,player.position.z+7)<3){if(coins>=30){coins-=30;seeds+=5;hud();say('5 tohum aldın.')}else say('Yeterli paran yok.')}else say('Tohum almak için tarlanın arkasındaki tohum tezgahına yaklaş.')};
