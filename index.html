@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Köy Hayatı Simülatörü</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bc8df;font-family:system-ui,-apple-system,Segoe UI,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 4px #182b1dcc}
+.panel{background:#17251ddd;border:1px solid #ffffff30;border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);box-shadow:0 5px 20px #0003}
+#stats{position:absolute;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap;font-weight:750}
+#task{position:absolute;top:72px;left:12px;max-width:min(330px,75vw);font-size:13px}
+#hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-weight:700;text-align:center;max-width:80vw}
+#controls{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:24px;width:126px;height:126px;border-radius:50%;background:#17251d66;border:2px solid #ffffff70;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:54px;height:54px;left:34px;top:34px;border-radius:50%;background:#ffffffb8;border:2px solid #fff}
+#actions{position:absolute;right:18px;bottom:24px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+.action{width:68px;height:58px;border:1px solid #ffffff80;border-radius:18px;background:#243c2ddd;color:white;font-weight:800;font-size:12px;box-shadow:0 4px 12px #0004;touch-action:manipulation}
+#menu{position:fixed;inset:0;background:linear-gradient(#10241799,#102417cc);display:flex;align-items:center;justify-content:center;padding:20px;color:white}
+#menuCard{max-width:440px;text-align:center;padding:26px;border-radius:24px;background:#1b3025ee;border:1px solid #ffffff35;box-shadow:0 18px 60px #0006}
+#menu h1{font-size:clamp(28px,7vw,42px);margin:0 0 8px}#menu p{line-height:1.55;color:#e0eadf}
+#start{border:0;border-radius:14px;background:#e9b84f;color:#33240b;font-size:18px;font-weight:900;padding:14px 30px}
+#help{font-size:12px;color:#d4e1d5}
+@media(min-width:800px){#stick,#actions{opacity:.72}#task{top:80px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="stats"><div class="panel">🪙 <span id="coins">120</span> TL</div><div class="panel">🌱 Tohum: <span id="seeds">5</span></div><div class="panel">🌾 Buğday: <span id="wheat">0</span></div></div>
+ <div id="task" class="panel">📋 Görev: Tarlanı ek, sulayıp hasat et ve pazarda sat.</div>
+ <div id="hint" class="panel">Başlamak için oyuna gir</div>
+</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div id="actions"><button class="action" id="act">ETKİLEŞ</button><button class="action" id="buy">TOHUM AL<br>30 TL</button></div>
+</div>
+<div id="menu"><div id="menuCard"><div style="font-size:48px">🚜🌻</div><h1>Köy Hayatı<br>Simülatörü</h1><p>Kendi köyüne hoş geldin! Tarlana buğday ek, sula, büyüt ve pazarda satarak çiftliğini geliştir.</p><p id="help">Bilgisayar: WASD / ok tuşları ile yürü, E ile etkileş.<br>Telefon: Sol joystick ile yürü, ETKİLEŞ ile işlem yap.</p><button id="start">KÖYE GİR</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8df);scene.fog=new THREE.Fog(0x9bc8df,32,90);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=false;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f4ff,0x61754a,2));
+const sun=new THREE.DirectionalLight(0xffedc4,2.1);sun.position.set(-12,24,10);scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:1});
+const green=mat(0x65934b),darkGreen=mat(0x315c35),wood=mat(0x80512f),cream=mat(0xe6d6ae),roof=mat(0x8d4333),soil=mat(0x805b36),path=mat(0xb69a6b),gold=mat(0xd5aa37),blue=mat(0x4c8fb0);
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
+function tree(x,z){const t=new THREE.Group();let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.5,6),wood);trunk.position.y=.75;t.add(trunk);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.05,1),darkGreen);crown.position.y=2;t.add(crown);t.position.set(x,0,z);scene.add(t)}
+// landscape
+box(100,.3,100,green,0,-.22,0);box(100,.12,7,path,0,-.04,3);
+for(let i=0;i<18;i++){let x=(i%6)*5-13,z=Math.floor(i/6)*5-13;if(Math.abs(x)>9||Math.abs(z)>9)tree(x,z)}
+// farmhouse and barn
+box(5,3.2,4,cream,-9,1.6,-7);let r1=new THREE.Mesh(new THREE.ConeGeometry(3.8,2.1,4),roof);r1.rotation.y=Math.PI/4;r1.position.set(-9,4.1,-7);scene.add(r1);
+box(4.5,2.8,4,wood,9,1.4,-8);let r2=new THREE.Mesh(new THREE.ConeGeometry(3.5,1.8,4),roof);r2.rotation.y=Math.PI/4;r2.position.set(9,3.5,-8);scene.add(r2);
+// market
+box(4,2.8,3,cream,0,1.4,12);box(4.6,.25,3.6,roof,0,2.9,12);box(1.4,1.4,.15,wood,0,.8,10.43);
+const plots=[];for(let i=0;i<6;i++){let x=(i%3)*2.4-2.4,z=-1+Math.floor(i/3)*2.4;let p=box(2.1,.18,2.1,soil,x,.03,z);p.userData.plot=i;plots.push({x,z,state:'empty',until:0,plant:null})}
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,3,6),blue);body.position.y=.85;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,8,8),mat(0xd9a77e));head.position.y=1.55;player.add(head);player.position.set(0,0,7);scene.add(player);
+let coins=120,seeds=5,wheat=0,started=false,near=null;const keys={};let joy={x:0,y:0};
+const $=id=>document.getElementById(id);
+function hud(){ $('coins').textContent=coins;$('seeds').textContent=seeds;$('wheat').textContent=wheat; }
+function say(t){$('hint').textContent=t}
+function nearest(){let best=null,dist=2.8;for(const p of plots){let d=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(d<dist){best={type:'plot',obj:p};dist=d}}
+let md=Math.hypot(player.position.x,player.position.z-12);if(md<3.2&&md<dist){best={type:'market'};dist=md}
+let sd=Math.hypot(player.position.x,player.position.z+7);if(sd<3&&sd<dist){best={type:'shop'};dist=sd}
+return best}
+function plantVisual(p){if(p.plant){scene.remove(p.plant);p.plant=null}if(p.state==='planted'||p.state==='ready'){let g=new THREE.Group();let h=p.state==='ready'?1.1:.48;for(let j=0;j<5;j++){let stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,h,5),mat(0x79a83c));stem.position.set((j-2)*.18,h/2,0);g.add(stem);if(p.state==='ready'){let ear=new THREE.Mesh(new THREE.ConeGeometry(.09,.38,5),gold);ear.position.set((j-2)*.18,h+.12,0);g.add(ear)}}g.position.set(p.x,.14,p.z);scene.add(g);p.plant=g}}
+function interact(){if(!started)return;near=nearest();if(!near){say('Bir tarla, pazar veya tohum satıcısına yaklaş.');return}
+if(near.type==='plot'){let p=near.obj;if(p.state==='empty'){if(seeds<1){say('Tohumun yok! Tohum almak için satıcıya git.');return}seeds--;p.state='planted';p.until=Date.now()+12000;plantVisual(p);say('Buğday ekildi! Büyümesi için sulama yap.')}else if(p.state==='planted'){p.state='ready';p.until=0;plantVisual(p);say('Suladın! Buğday hasada hazır.')}else if(p.state==='ready'){p.state='empty';plantVisual(p);wheat+=3;say('Hasat tamam! 3 buğday topladın. Pazarda satabilirsin.')} }
+else if(near.type==='market'){if(wheat>0){coins+=wheat*18;say(wheat+' buğdayı sattın. '+(wheat*18)+' TL kazandın!');wheat=0}else say('Satacak buğdayın yok. Önce tarlayı hasat et.')}
+else if(near.type==='shop'){if(coins>=30){coins-=30;seeds+=5;say('5 tohum satın aldın.');}else say('Tohum için 30 TL gerekiyor.')}
+hud();task()}
+function task(){let done=plots.some(p=>p.state==='empty')&&wheat>0;$('task').textContent=wheat>0?'📋 Görev: Hasadını pazarda sat.':'📋 Görev: Tarlaya yaklaş, ekim yap, sulayıp hasat et.'}
+function update(dt){if(!started)return;let x=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;let z=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+joy.y;let v=new THREE.Vector3(x,0,z);if(v.length()>1)v.normalize();player.position.x=THREE.MathUtils.clamp(player.position.x+v.x*dt*5,-22,22);player.position.z=THREE.MathUtils.clamp(player.position.z+v.z*dt*5,-22,22);if(v.lengthSq()>.01)player.rotation.y=Math.atan2(v.x,v.z);
+for(const p of plots){if(p.state==='planted'&&p.until&&Date.now()>p.until){p.state='ready';p.until=0;plantVisual(p)}}
+near=nearest();if(near){say(near.type==='plot'?(near.obj.state==='empty'?'ETKİLEŞ: Buğday ek':near.obj.state==='planted'?'ETKİLEŞ: Sulayıp büyüt':'ETKİLEŞ: Hasat et'):near.type==='market'?'ETKİLEŞ: Buğdayını pazarda sat':'ETKİLEŞ: 5 tohum satın al')}else say('Tarlaya, pazara veya tohum satıcısına yaklaş.');
+camera.position.lerp(new THREE.Vector3(player.position.x+10,11,player.position.z+13),Math.min(1,dt*3));camera.lookAt(player.position.x,0.7,player.position.z)}
+let last=0;function loop(t){let dt=Math.min((t-last)/1000,.05)||0;last=t;update(dt);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
+$('act').onclick=interact;$('buy').onclick=()=>{if(Math.hypot(player.position.x,player.position.z+7)<3){if(coins>=30){coins-=30;seeds+=5;hud();say('5 tohum aldın.')}else say('Yeterli paran yok.')}else say('Tohum almak için çiftlik evinin yanındaki satıcıya yaklaş.')};
+$('start').onclick=()=>{$('menu').style.display='none';started=true;say('Tarlaya yaklaş ve ETKİLEŞ düğmesine bas.');};
+const stick=$('stick'),nub=$('nub');let active=false;function moveJoy(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,m=Math.min(38,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);nub.style.left=(34+Math.cos(a)*m)+'px';nub.style.top=(34+Math.sin(a)*m)+'px';joy.x=Math.cos(a)*m/38;joy.y=Math.sin(a)*m/38}
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);moveJoy(e)});stick.addEventListener('pointermove',e=>{if(active)moveJoy(e)});function stop(){active=false;joy={x:0,y:0};nub.style.left='34px';nub.style.top='34px'}stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
