@@ -38,6 +38,7 @@
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 const root=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc8df);scene.fog=new THREE.Fog(0x9bc8df,32,90);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,150);
@@ -135,23 +136,28 @@ const footL=new THREE.Mesh(new THREE.BoxGeometry(.23,.14,.38),boots);footL.posit
 const footR=footL.clone();legR.add(footR);
 player.position.set(0,0,7);scene.add(player);
 
-// CC0 Quaternius humanoid model: load a real rigged farmer body, keep procedural fallback if unavailable.
+// CC0 Quaternius humanoid model: apply the same real rigged character to player AND villagers.
 const farmerLoader=new GLTFLoader();
-farmerLoader.load('./assets/farmer.glb',gltf=>{
- const model=gltf.scene;
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material.roughness=.78;o.material.metalness=0;}}});
- const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const factor=1.82/Math.max(size.y,.001);model.scale.setScalar(factor);
- model.position.set(-center.x*factor,-bounds.min.y*factor,-center.z*factor);
- // A simple straw hat makes the base character fit the village farmer role.
- const hatGroup=new THREE.Group(),hatMaterial=mat(0xc49a4a);
- const brim=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),hatMaterial);brim.position.y=1.82;hatGroup.add(brim);
- const crown=new THREE.Mesh(new THREE.CylinderGeometry(.21,.25,.22,16),hatMaterial);crown.position.y=1.95;hatGroup.add(crown);
- hatGroup.traverse(o=>{if(o.isMesh)o.castShadow=true;});model.add(hatGroup);
- // Hide the block-built placeholder only after the downloaded model succeeds.
- player.children.forEach(o=>o.visible=false);
- player.add(model);
-},undefined,err=>console.warn('Farmer model could not load; procedural character remains active.',err));
+farmerLoader.load('./assets/farmer.glb?v=3',gltf=>{
+ const template=gltf.scene;
+ function applyFarmer(target,variant=0){
+  const model=cloneSkinned(template);
+  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=o.material.clone();o.material.roughness=.82;o.material.metalness=0;}}});
+  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  const factor=1.82/Math.max(size.y,.001);model.scale.setScalar(factor);
+  model.position.set(-center.x*factor,-bounds.min.y*factor,-center.z*factor);
+  model.rotation.y=Math.PI;
+  // Simple farm outfit details are added on top of the rigged mesh.
+  const hatMat=mat(variant===1?0x9b7041:0xc49a4a);
+  const brim=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.055,20),hatMat);brim.position.y=1.82;brim.castShadow=true;model.add(brim);
+  const crown=new THREE.Mesh(new THREE.CylinderGeometry(.21,.25,.22,16),hatMat);crown.position.y=1.95;crown.castShadow=true;model.add(crown);
+  const scarf=new THREE.Mesh(new THREE.BoxGeometry(.43,.12,.12),mat(variant===1?0x9c3f32:0x3f704b));scarf.position.set(0,1.48,.22);scarf.castShadow=true;model.add(scarf);
+  target.children.forEach(o=>o.visible=false);
+  target.add(model);
+ }
+ applyFarmer(player,0);
+ villagers.forEach((v,i)=>applyFarmer(v.g,i%2));
+},undefined,err=>console.error('3D farmer asset failed to load:',err));
 
 let walkClock=0;
 let coins=120,seeds=5,wheat=0,eggs=0,milk=0,started=false,near=null,driving=false,dayTime=0;const keys={};let moveTarget=null;const raycaster=new THREE.Raycaster(),groundPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0),pointer=new THREE.Vector2();
