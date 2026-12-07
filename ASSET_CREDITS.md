@@ -1,6 +1,7 @@
-# Asset credits
+# 3D Asset Credits
 
-- `assets/farmer.glb`: humanoid base character derived from the Quaternius Universal Base Characters asset, CC0 1.0. The source repository's copy uses a simplified matte material; a straw hat is added at runtime for the farmer role. Source pack: https://quaternius.com/packs/universalbasecharacters.html
-- Three.js: https://threejs.org/ (MIT License), loaded from jsDelivr CDN.
+- `assets/farmer-real.glb`: Farmer character from Quaternius Modular Men pack, CC0 1.0. Source: https://quaternius.com/
+- `assets/cow-real.glb`: Cow from Quaternius Animals Pack, CC0 1.0. Source: https://quaternius.com/packs/ultimateanimatedanimals.html
+- Three.js 0.160.0, MIT License.
 
-The Quaternius Universal Base Characters pack page identifies the pack as CC0 and allows personal, educational and commercial use.
+The game uses local copies of the GLB assets so the character and cow do not depend on third-party runtime asset hosts.
