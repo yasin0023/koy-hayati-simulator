@@ -124,6 +124,29 @@ hospital:{name:'Sahra Hastanesi',desc:'Birlik iyileştirme kapasitesi sağlar.',
 warehouse:{name:'Lojistik Depo',desc:'Kaynak kapasitesini artırır.',cost:{steel:500,energy:120},size:[4,3],color:0x827e6e}
 };
 const buildingMeshes=[];
+ // Fixed construction plots. Each plot opens at a defined HQ level.
+ const buildSlots=[
+  {x:-12,z:-10,level:1},{x:12,z:-10,level:2},
+  {x:-12,z:0,level:2},{x:12,z:0,level:2},
+  {x:-12,z:15,level:1},{x:12,z:15,level:1},
+  {x:-22,z:-10,level:3},{x:22,z:-10,level:3},
+  {x:-22,z:10,level:4},{x:22,z:10,level:4},
+  {x:0,z:19,level:3},{x:0,z:-20,level:5}
+ ];
+ const typeUnlock={factory:1,power:1,fuel:2,food:2,barracks:2,warehouse:3,radar:3,hospital:4};
+ function slotOccupied(s){return buildingMeshes.some(b=>Math.abs(b.x-s.x)<.5&&Math.abs(b.z-s.z)<.5)}
+ function slotPad(s){
+  const g=new THREE.Group();g.position.set(s.x,.025,s.z);base.add(g);
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(6.2,.12,5.2),mat(s.level<=(state.hq||1)?0x5d7759:0x42494b));pad.position.y=.06;pad.receiveShadow=true;g.add(pad);
+  const frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.25,.14,5.25)),mat(s.level<=(state.hq||1)?0xd5b45f:0x7a8586));frame.position.y=.08;g.add(frame);
+  if(s.level>(state.hq||1)){
+   const post=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.18),mat(0x27353b));post.position.set(0,.65,0);g.add(post);
+   const bar=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.75),mat(0xd5b45f));bar.position.set(0,.65,.02);g.add(bar);
+  }
+  s.visual=g;return g;
+ }
+ buildSlots.forEach(slotPad);
+
 const gltfLoader=new GLTFLoader();
 const ASSET='https://cdn.jsdelivr.net/gh/Touhid-HZ/shooter-asset-library@main/assets/';
 function loadAsset(path,pos,targetSize,rotation=0){gltfLoader.load(ASSET+path,g=>{const model=g.scene;const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());model.position.sub(center);model.scale.setScalar(targetSize/(Math.max(size.x,size.y,size.z)||1));model.position.set(pos[0],0,pos[1]);model.rotation.y=rotation;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});base.add(model)},undefined,()=>{});}
@@ -175,6 +198,8 @@ function addBuilding(type,x,z,level=1){
  const item={type,x,z,level,g};buildingMeshes.push(item);g.userData.item=item;return item
 }
 addBuilding('hq',0,-10);addBuilding('factory',-12,9);addBuilding('power',12,9);
+ // Mark starting plots as occupied; their locations remain fixed.
+
 function makeWatchtower(x,z){const g=new THREE.Group();g.position.set(x,0,z);base.add(g);box(g,0,2.1,0,.28,4.2,.28,steelmat);box(g,0,4.25,0,2.4,.25,2.4,steelmat);box(g,0,5.05,0,2.1,1.35,2.1,olive);box(g,0,5.78,0,2.35,.18,2.35,dark);for(let i=-1;i<=1;i+=2)box(g,i*.58,5.1,-1.08,.55,.58,.08,glass);return g}
 [[-23,-18],[23,-18],[-23,18],[23,18]].forEach(([x,z])=>makeWatchtower(x,z));
 function makeVehicle(x,z,kind='apc'){const g=new THREE.Group();g.position.set(x,0,z);base.add(g);const body=kind==='tank'?olive:mat(0x566b4d);box(g,0,.9,0,kind==='tank'?4.5:3.5,1.25,kind==='tank'?2.7:2.25,body);box(g,0,1.72,-.12,kind==='tank'?2.0:1.8,.72,1.65,steelmat);for(const side of [-1,1])for(let i=-1;i<=1;i++){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(side*(kind==='tank'?2.12:1.68),.55,i*.7);g.add(wheel)}if(kind==='tank'){const barrel=box(g,0,2.05,-1.25,.22,.22,2.6,steelmat);barrel.rotation.x=.03}else{const windshield=box(g,0,1.65,-.98,1.4,.48,.06,glass)}g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
@@ -197,10 +222,32 @@ function showPanel(title,desc,buttons){$('selname').textContent=title;$('seldesc
 function buildingPanel(b){selected=b;const d=defs[b.type];showPanel(d.name+' · SV. '+b.level,d.desc,[{label:'GELİŞTİR · '+(b.level*450)+' çelik',gold:true,run:()=>{const c={steel:b.level*450,energy:b.level*130};if(!pay(c))return;b.level++;if(b.type==='hq'){state.hq=b.level;state.level++;state.power+=400;if(state.mission===0)state.mission=1}else state.power+=120;refresh();grantMission();save();buildingPanel(b);toast('Tesis yükseltildi.')}} ,{label:'KAPAT',run:closePanel}])}
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
 renderer.domElement.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};});
-renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(clickable,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.item)o=o.parent;if(o?.userData.item)buildingPanel(o.userData.item);return}const floor=ray.intersectObject(ground);if(floor.length&&activePanel==='build'){const p=floor[0].point;const x=Math.round(p.x/5)*5,z=Math.round(p.z/5)*5;if(Math.abs(x)>21||Math.abs(z)>17){toast('Üs sınırları dışına inşaat yapılamaz.');return}if(buildingMeshes.some(b=>Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4)){toast('Bu alan dolu.');return}const type=window.pendingBuild;if(type){const d=defs[type];if(!pay(d.cost))return;addBuilding(type,x,z);registerBuildings();state.power+=100;if(type==='factory'&&state.mission===1)state.mission=2;refresh();grantMission();save();closePanel();toast(d.name+' inşa edildi.');window.pendingBuild=null}}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>9)return;pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(pointer,camera);const hits=ray.intersectObjects(clickable,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.item)o=o.parent;if(o?.userData.item)buildingPanel(o.userData.item);return}const floor=ray.intersectObject(ground);if(floor.length&&activePanel==='build'){
+ const p=floor[0].point,type=window.pendingBuild;
+ if(!type)return;
+ const slot=buildSlots.map(s=>({s,d:Math.hypot(p.x-s.x,p.z-s.z)})).sort((a,b)=>a.d-b.d)[0];
+ if(!slot||slot.d>4.2){toast('İnşaat yalnızca işaretli, ayrılmış parsellere yapılabilir.');return}
+ const s=slot.s;
+ if(s.level>(state.hq||1)){toast('Bu parsel Komuta Karargâhı SV. '+s.level+' seviyesinde açılır.');return}
+ if(slotOccupied(s)){toast('Bu inşaat parseli zaten dolu.');return}
+ const d=defs[type];
+ if((state.hq||1)<(typeUnlock[type]||1)){toast(d.name+' için Karargâh SV. '+typeUnlock[type]+' gerekli.');return}
+ if(!pay(d.cost))return;
+ addBuilding(type,s.x,s.z);registerBuildings();state.power+=100;
+ if(type==='factory'&&state.mission===1)state.mission=2;
+ refresh();grantMission();save();closePanel();toast(d.name+' ayrılmış parsele inşa edildi.');window.pendingBuild=null
+ }});
 // OrbitControls: drag to pan/rotate, pinch to zoom on touch screens.
 
-function openBuild(){activePanel='build';const buttons=Object.keys(defs).filter(t=>t!=='hq').map(t=>({label:defs[t].name+' · '+costText(defs[t].cost),run:()=>{window.pendingBuild=t;closePanel();activePanel='build';toast('Haritada boş bir alana dokunarak inşa et.')}}));showPanel('İNŞAAT MENÜSÜ','Bir tesis seç, ardından üs içindeki boş alana dokun.',buttons)}
+function openBuild(){
+ activePanel='build';
+ const buttons=Object.keys(defs).filter(t=>t!=='hq').map(t=>{
+  const need=typeUnlock[t]||1,locked=(state.hq||1)<need;
+  return {label:(locked?'🔒 ':'')+defs[t].name+' · SV.'+need+' · '+costText(defs[t].cost),disabled:locked,run:()=>{window.pendingBuild=t;closePanel();activePanel='build';toast('Parlayan boş inşaat parsellerinden birine dokun. Kilitli parseller karargâh seviyesiyle açılır.')}};
+ });
+ const open=buildSlots.filter(s=>s.level<=(state.hq||1)&&!slotOccupied(s)).length;
+ showPanel('İNŞAAT PLANI · '+open+' AÇIK PARSEL','Binalar yalnızca üs planındaki işaretli parsellere kurulabilir. Parseller karargâh seviyen arttıkça açılır.',buttons)
+}
 function openArmy(){showPanel('ORDU MERKEZİ','Birliklerini eğit, gücünü yükselt. Eğitim süresi 12 saniye.',[{label:'PİYADE EĞİT · 180 çelik / 100 erzak',gold:true,run:()=>{if(!pay({steel:180,food:100}))return;toast('Eğitim başladı · 12 sn');setTimeout(()=>{state.troops+=25;state.power+=90;if(state.mission===2)state.mission=3;refresh();grantMission();save();toast('25 piyade birliğe katıldı.')},12000);refresh();save()}},{label:'KAPAT',run:closePanel}])}
 function openResearch(){const items=[['Lojistik ağı','Kaynak üretimi +%10',{steel:350,energy:250}],['Gelişmiş alaşım','İnşaat maliyeti sonraki tesislerde düşer',{steel:500,energy:400}],['Taktik eğitim','Birlik gücü +%15',{steel:420,food:200}]];showPanel('ARAŞTIRMA LABORATUVARI','Teknoloji seç ve araştırmayı başlat.',items.map(([n,d,c])=>({label:n+' · '+costText(c),run:()=>{if(state.research.includes(n)){toast('Bu teknoloji zaten araştırıldı.');return}if(!pay(c))return;state.research.push(n);if(state.mission===3)state.mission=4;if(n==='Taktik eğitim')state.power=Math.round(state.power*1.15);toast(n+' tamamlandı.');refresh();grantMission();save();openResearch()}})).concat([{label:'KAPAT',run:closePanel}]))}
 function openWorld(){showPanel('DÜNYA HARİTASI','Sınır bölgeleri, keşif noktaları ve rakip üsler. Çevrim içi bağlantı kurulduğunda aynı kanaldaki komutanlar burada görünür.',[{label:'KEŞİF GÖNDER · 120 yakıt',run:()=>{if(!pay({fuel:120}))return;state.steel+=180;state.food+=100;refresh();save();toast('Keşif tamamlandı: kaynak bulundu.')}},{label:'KAPAT',run:closePanel}])}
