@@ -84,7 +84,23 @@ function openWorld(){showPanel('DÜNYA HARİTASI','Sınır bölgeleri, keşif no
 function openAlliance(){showPanel('İTTİFAK MERKEZİ',client?'Çevrim içi kanalda bulunan komutanlar: '+players:'İttifak ve ortak sohbet için çevrim içi sunucu bağlantısı gerekli.',[{label:'SOHBETİ AÇ',run:()=>toast(client?'İttifak kanalı aktif. Sohbet altyapısı bağlantıda.':'Önce Supabase bağlantısını kur.')},{label:'KAPAT',run:closePanel}])}
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>({build:openBuild,army:openArmy,research:openResearch,world:openWorld,alliance:openAlliance}[b.dataset.open])());
 async function connectOnline(url,key){if(!url||!key){$('netstatus').textContent='Tek cihaz modu açık. Online oyun için Supabase URL ve anon key girilmelidir.';return}try{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';document.head.appendChild(s);await new Promise((ok,no)=>{s.onload=ok;s.onerror=no});client=window.supabase.createClient(url,key);channel=client.channel('frontline-global',{config:{presence:{key:name},broadcast:{self:false}}});channel.on('presence',{event:'sync'},()=>{players=Object.keys(channel.presenceState()).length;toast('Çevrim içi komutan: '+players)}).on('broadcast',{event:'base-event'},({payload})=>{say(payload.text||'Dünyadan yeni bir gelişme.');if(payload.kind==='new-player')toast(payload.name+' dünyaya katıldı.')}).subscribe(status=>{if(status==='SUBSCRIBED'){channel.track({name,joined:new Date().toISOString(),power:state.power});$('netstatus').textContent='🟢 ÇEVRİM İÇİ · Dünya kanalına bağlandın.';channel.send({type:'broadcast',event:'base-event',payload:{kind:'new-player',name,text:name+' üs ağına katıldı.'}})}})}catch(e){$('netstatus').textContent='Bağlantı kurulamadı: '+e.message;toast('Online bağlantı başarısız. Bilgileri kontrol et.')}}
-$('enter').onclick=async()=>{name=$('callsign').value.trim()||'Komutan';localStorage.setItem('frontline-supabase-url',$('sburl').value.trim());localStorage.setItem('frontline-supabase-key',$('sbkey').value.trim());await connectOnline($('sburl').value.trim(),$('sbkey').value.trim());$('start').style.display='none';say('Üs ağına hoş geldin, '+name+'. Karargâhını seçerek yükseltmeye başlayabilirsin.');refresh();save()};
+$('enter').type='button';
+$('enter').addEventListener('click',async()=>{
+ const btn=$('enter'),status=$('netstatus');
+ btn.disabled=true;btn.textContent='ÜS HAZIRLANIYOR…';
+ name=$('callsign').value.trim()||'Komutan';
+ try{
+  localStorage.setItem('frontline-supabase-url',$('sburl').value.trim());
+  localStorage.setItem('frontline-supabase-key',$('sbkey').value.trim());
+  const online=connectOnline($('sburl').value.trim(),$('sbkey').value.trim());
+  await Promise.race([online,new Promise(resolve=>setTimeout(resolve,4500))]);
+ }catch(e){status.textContent='Çevrim içi bağlantı kurulamadı; tek cihaz modunda devam ediliyor.';say('Bağlantı kurulamadı. Tek cihaz modu açıldı.')}
+ finally{
+  $('start').style.display='none';
+  say('Üs ağına hoş geldin, '+name+'. Karargâhını seçerek yükseltmeye başlayabilirsin.');
+  refresh();save();btn.disabled=false;btn.textContent='ÜSSE KONUŞLAN';
+ }
+});
 $('sburl').value=localStorage.getItem('frontline-supabase-url')||'';$('sbkey').value=localStorage.getItem('frontline-supabase-key')||'';
 const old=localStorage.getItem('frontline-save');if(old){try{const d=JSON.parse(old);Object.assign(state,d);name=d.name||name}catch{}}
 refresh();
