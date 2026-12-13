@@ -30,27 +30,61 @@
 <div id="start"><div class="startcard"><div style="font-size:30px">⬟ 🛰️ 🛡️</div><h1>FRONTLINE<br>ÜS KOMUTANI</h1><p>Modern askeri üssünü kur. Kaynak üret, tesislerini geliştir, birliklerini eğit ve diğer komutanlarla aynı dünyada mücadele et.</p><label class="small">Komutan çağrı adı</label><input id="callsign" class="field" maxlength="18" value="Komutan"><label class="small">Çevrim içi bağlantı (Supabase)</label><input id="sburl" class="field" placeholder="https://proje-id.supabase.co"><input id="sbkey" class="field" placeholder="Supabase anon/public key"><button class="btn gold" id="enter" style="width:100%;padding:13px">ÜSSE KONUŞLAN</button><div class="status" id="netstatus">Bağlantı bilgileri olmadan eğitim/tek cihaz modu açılır. Gerçek çevrim içi oyuncular için ücretsiz Supabase projesi bağlanabilir.</div></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
-(()=>{const start=document.getElementById('start'),enter=document.getElementById('enter'),fb=document.getElementById('fallback');
-let res={steel:3200,energy:1800,troops:120,hq:1,buildings:0};
-function info(t){document.getElementById('fbInfo').textContent=t}
-function paint(){const cv=document.getElementById('fallbackCanvas'),ctx=cv.getContext('2d'),w=cv.width=cv.clientWidth*devicePixelRatio,h=cv.height=cv.clientHeight*devicePixelRatio;ctx.scale(devicePixelRatio,devicePixelRatio);const W=cv.clientWidth,H=cv.clientHeight;ctx.fillStyle='#687a6d';ctx.fillRect(0,0,W,H);
-function iso(x,y,z){return [W/2+(x-z)*.72,H*.48+(x+z)*.34-y]}
-function cube(x,z,a,b,top,side){let p=[iso(x-a/2,0,z-b/2),iso(x+a/2,0,z-b/2),iso(x+a/2,0,z+b/2),iso(x-a/2,0,z+b/2)];ctx.fillStyle=top;ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.closePath();ctx.fill();let q=iso(x+a/2,0,z+b/2),r=iso(x+a/2,-a*.4,z+b/2),s=iso(x-a/2,-a*.4,z+b/2);ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(...p[2]);ctx.lineTo(...q);ctx.lineTo(...r);ctx.lineTo(...s);ctx.closePath();ctx.fill()}
-ctx.fillStyle='#424c4e';ctx.fillRect(W*.08,H*.42,W*.84,H*.17);
-for(let i=0;i<9;i++){ctx.fillStyle='#d6c28a';ctx.fillRect(W*.1+i*W*.1,H*.5,18,3)}
-cube(0,0,22,18,'#87918d','#535f62');
-const buildings=[[-5,-5,'#a96b45','#6e4a36'],[5,-5,'#8a9794','#53636a'],[-5,5,'#777e79','#48534f'],[5,5,'#9b956d','#615d43']];
-buildings.forEach((b,i)=>{cube(b[0],b[1],i===0?8:6,i===0?7:5,b[2],b[3]);const p=iso(b[0],i===0?5:4,b[1]);ctx.fillStyle='#283a40';ctx.fillRect(p[0]-9,p[1]-22,18,22);ctx.fillStyle='#d6b66a';ctx.fillRect(p[0]-12,p[1]-30,24,5)});
-ctx.fillStyle='#172832';ctx.font='bold 13px system-ui';ctx.fillText('KOMUTA ÜSSÜ',W/2-49,H*.25);
-document.getElementById('fbRes').textContent='▤ '+res.steel+' Çelik · ⚡ '+res.energy+' Enerji · Birlik '+res.troops;
+(()=>{const start=document.getElementById('start'),enter=document.getElementById('enter'),fb=document.getElementById('fallback'),cv=document.getElementById('fallbackCanvas'),ctx=cv.getContext('2d');
+let res={steel:3200,energy:1800,troops:120,hq:1,buildings:0},built=[],selected='KOMUTA KARARGÂHI',mode='select';
+const info=t=>document.getElementById('fbInfo').textContent=t;
+const palette={grass:'#667a69',grass2:'#74866f',road:'#50595b',roadEdge:'#b8b29b',concrete:'#9a9d94',wall:'#777f7e',roof:'#555e61',glass:'#6c9da9',gold:'#c9a65b',red:'#9a5a43'};
+let W=0,H=0,S=1,CX=0,CY=0;
+function fit(){const d=Math.min(devicePixelRatio||1,1.7);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);S=Math.min(W/27,H/27);CX=W*.5;CY=H*.53;draw()}
+function pt(x,z,y=0){return [CX+(x-z)*S*.88,CY+(x+z)*S*.43-y*S]}
+function poly(points,fill,stroke=null,lw=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke()}}
+function line(points,color,width=1){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}
+function rectIso(x,z,w,d,y,fill){poly([[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]].map(([a,b])=>pt(a,b,y)),fill)}
+function slab(x,z,w,d,fill){rectIso(x,z,w,d,0,fill)}
+function road(x,z,w,d){const p=[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]].map(([a,b])=>pt(a,b,.02));poly(p,palette.road,palette.roadEdge,2);for(let t=-w/2+1;t<w/2;t+=2.3){line([pt(x+t,z-.18,.05),pt(x+t+.75,z-.18,.05)],'#d7c98f',Math.max(1,S*.07))}}
+function cube(x,z,w,d,h,front,side,top){const A=pt(x-w/2,z-d/2),B=pt(x+w/2,z-d/2),C=pt(x+w/2,z+d/2),D=pt(x-w/2,z+d/2),Ah=pt(x-w/2,z-d/2,h),Bh=pt(x+w/2,z-d/2,h),Ch=pt(x+w/2,z+d/2,h),Dh=pt(x-w/2,z+d/2,h);ctx.save();ctx.shadowColor='#17251c77';ctx.shadowBlur=S*.7;ctx.shadowOffsetY=S*.45;poly([D,C,Ch,Dh],front);poly([B,C,Ch,Bh],side);ctx.restore();poly([Ah,Bh,Ch,Dh],top,'#27333488',1);return {A,B,C,D,Ah,Bh,Ch,Dh}}
+function building(x,z,w,d,h,title,type='factory'){slab(x,z,w+.7,d+.7,'#7f8984');const p=cube(x,z,w,d,h,'#59686b','#414f54','#788486');const roofTop=pt(x,z,h+.1);if(type==='hq'){poly([pt(x-w*.7,z-d*.65,h),pt(x+w*.7,z-d*.65,h),pt(x+w*.7,z+d*.65,h),roofTop,pt(x-w*.7,z+d*.65,h)],'#9a5140','#63392f',2);poly([pt(x-w*.7,z-d*.65,h),roofTop,pt(x-w*.7,z+d*.65,h)],'#b66a4d');}
+else{poly([pt(x-w*.58,z-d*.58,h+.08),pt(x+w*.58,z-d*.58,h+.08),pt(x+w*.58,z+d*.58,h+.08),pt(x-w*.58,z+d*.58,h+.08)],'#667276','#303c40',1);line([pt(x-w*.48,z-d*.5,h+.1),pt(x+w*.48,z-d*.5,h+.1)],'#c2c9c2',1)}
+for(let i=-1;i<=1;i++){const q=pt(x+i*w*.23,z+d/2+.015,h*.5);ctx.fillStyle=palette.glass;ctx.fillRect(q[0]-S*.18,q[1]-S*.34,S*.36,S*.42);ctx.strokeStyle='#263b43';ctx.strokeRect(q[0]-S*.18,q[1]-S*.34,S*.36,S*.42)}
+const door=pt(x,z+d/2+.03,h*.35);ctx.fillStyle='#28383d';ctx.fillRect(door[0]-S*.28,door[1]-S*.58,S*.56,S*.62);
+ctx.fillStyle='#e7e3ce';ctx.font='bold '+Math.max(9,S*.43)+'px system-ui';ctx.textAlign='center';ctx.fillText(title,pt(x,z,h+1.2)[0],pt(x,z,h+1.2)[1]-S*.4);
+return {x,z,w,d,title,type}}
+function tree(x,z){const p=pt(x,z,1);ctx.fillStyle='#4b4438';ctx.fillRect(p[0]-S*.12,p[1]-S*.2,S*.24,S*.9);ctx.fillStyle='#284b3b';ctx.beginPath();ctx.arc(p[0],p[1]-S*.6,S*.72,0,Math.PI*2);ctx.fill();ctx.fillStyle='#3d694b';ctx.beginPath();ctx.arc(p[0]-S*.2,p[1]-S*.78,S*.42,0,Math.PI*2);ctx.fill()}
+function fence(){for(let x=-12;x<=12;x+=1.5){for(const z of [-10,10]){const p=pt(x,z,0);ctx.fillStyle='#6d6250';ctx.fillRect(p[0]-2,p[1]-S*.8,4,S*.8)}}for(let z=-10;z<=10;z+=1.5){for(const x of [-12,12]){const p=pt(x,z,0);ctx.fillStyle='#6d6250';ctx.fillRect(p[0]-2,p[1]-S*.8,4,S*.8)}}for(const z of [-10,10])line(Array.from({length:17},(_,i)=>pt(-12+i*1.5,z,.6)), '#a58c68',3)}
+function vehicle(x,z){const p=pt(x,z,0);ctx.save();ctx.translate(p[0],p[1]);ctx.fillStyle='#202a2b';ctx.beginPath();ctx.ellipse(0,0,S*.95,S*.45,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#596c51';ctx.fillRect(-S*.78,-S*.35,S*1.56,S*.55);ctx.fillStyle='#74856b';ctx.fillRect(-S*.36,-S*.55,S*.72,S*.45);ctx.fillStyle='#91a6a5';ctx.fillRect(-S*.27,-S*.51,S*.54,S*.19);ctx.restore()}
+function heli(x,z){const p=pt(x,z,0);ctx.save();ctx.translate(p[0],p[1]);ctx.fillStyle='#273338';ctx.beginPath();ctx.ellipse(0,0,S*.85,S*.3,-.15,0,Math.PI*2);ctx.fill();ctx.fillStyle='#879b9b';ctx.beginPath();ctx.ellipse(S*.42,-S*.1,S*.35,S*.22,-.2,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#303b3c';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,-S*.6);ctx.lineTo(0,S*.6);ctx.moveTo(-S*1.2,-S*.5);ctx.lineTo(S*1.2,S*.5);ctx.stroke();ctx.restore()}
+function draw(){if(!W||!H)return;ctx.clearRect(0,0,W,H);const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#9bb9c0');sky.addColorStop(.35,'#899d8e');sky.addColorStop(1,'#586e5a');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+poly([pt(-35,-35),pt(35,-35),pt(35,35),pt(-35,35)],'#71866b');
+for(let i=0;i<60;i++){const x=((i*37)%67)-33,z=((i*23)%69)-34;if(Math.abs(x)<14&&Math.abs(z)<12)continue;tree(x,z)}
+// paved military compound, internal taxiways and access roads
+slab(0,0,27,23,'#818c82');road(0,0,26,4);road(-8,0,3.5,18);road(8,0,3.5,18);road(0,-6,18,2.6);road(0,7,18,2.6);
+for(let x=-12;x<=12;x+=1.5){for(let z=-10;z<=10;z+=1.5){if(Math.abs(z)<2.1||Math.abs(x)<1.9)continue;const p=pt(x,z);ctx.fillStyle='#9fa69a';ctx.fillRect(p[0]-1,p[1]-1,2,2)}}
+fence();
+building(-7,-6,7,5,4.5,'KARARGÂH','hq');
+building(1,-7,5.2,4.2,3.2,'FABRİKA');
+building(8,-6,4.5,4.2,2.7,'ENERJİ');
+building(-7,5,5.2,4.2,2.6,'KIŞLA');
+building(1,6,5.2,4.2,2.5,'LOJİSTİK');
+building(8,5,4.6,4.1,2.5,'RADAR');
+building(-1,0,4,3,2.1,'KONTROL');
+vehicle(-9,1);vehicle(4,2);heli(8,10);
+// helicopter pad
+const hp=[[5,8],[11,8],[11,13],[5,13]].map(([x,z])=>pt(x,z,.03));poly(hp,'#3c4948','#d2b56c',3);const center=pt(8,10.5,.08);ctx.strokeStyle='#e4e1cf';ctx.lineWidth=3;ctx.beginPath();ctx.arc(center[0],center[1],S*1.1,0,Math.PI*2);ctx.stroke();ctx.font='bold '+S*1.1+'px system-ui';ctx.textAlign='center';ctx.fillStyle='#f1e8cf';ctx.fillText('H',center[0],center[1]+S*.4);
+for(let i=0;i<4;i++){const p=pt(-10+i*2.2,9);ctx.fillStyle='#d1b15f';ctx.fillRect(p[0]-S*.1,p[1]-S*.3,S*.2,S*.3)}
+built.forEach((b,i)=>building(b.x,b.z,4,3,2.4,b.title));
+ctx.fillStyle='#f0d79a';ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText('FRONTLINE · KOMUTA BÖLGESİ',W/2,Math.max(80,H*.16));
+document.getElementById('fbRes').textContent='▤ '+res.steel.toLocaleString('tr-TR')+' Çelik · ⚡ '+res.energy.toLocaleString('tr-TR')+' Enerji · Birlik '+res.troops;
 }
-enter?.addEventListener('click',()=>{start.style.display='none';setTimeout(()=>{if(!window.__frontline3dReady){fb.style.display='block';paint();info('3D motor bu tarayıcıda yüklenemedi. Saha modu ile üs yönetimine devam edebilirsin.')}} ,1800)},true);
-document.getElementById('fbBuild').onclick=()=>{if(res.steel<500||res.energy<150){info('İnşaat için 500 çelik ve 150 enerji gerekiyor.');return}res.steel-=500;res.energy-=150;res.buildings++;paint();info('Yeni tesis inşa edildi. Toplam ek tesis: '+res.buildings)};
-document.getElementById('fbTrain').onclick=()=>{if(res.steel<180){info('Eğitim için 180 çelik gerekiyor.');return}res.steel-=180;res.troops+=25;paint();info('25 piyade birliğe katıldı. Birlik sayısı: '+res.troops)};
-document.getElementById('fbUpgrade').onclick=()=>{if(res.steel<700||res.energy<350){info('Karargâh geliştirmek için 700 çelik ve 350 enerji gerekiyor.');return}res.steel-=700;res.energy-=350;res.hq++;paint();info('Karargâh seviyesi '+res.hq+' oldu.')};
-addEventListener('resize',()=>{if(fb.style.display==='block')paint()});
+function show(){start.style.display='none';fb.style.display='block';fit();info('Komuta bölgesi hazır. Bina seç, tesis kur ve birliğini büyüt.')}
+enter?.addEventListener('click',()=>{show()},true);
+document.getElementById('fbBuild').onclick=()=>{mode='build';info('İnşaat yeri seçmek için haritadaki boş bir noktaya dokun.')};
+document.getElementById('fbTrain').onclick=()=>{if(res.steel<180){info('Eğitim için 180 çelik gerekiyor.');return}res.steel-=180;res.troops+=25;draw();info('25 piyade birliğe katıldı. Birlik sayısı: '+res.troops)};
+document.getElementById('fbUpgrade').onclick=()=>{if(res.steel<700||res.energy<350){info('Karargâh geliştirmek için 700 çelik ve 350 enerji gerekiyor.');return}res.steel-=700;res.energy-=350;res.hq++;draw();info('Karargâh seviyesi '+res.hq+' oldu.')};
+cv.addEventListener('pointerup',e=>{if(mode!=='build')return;const x=e.clientX,z=e.clientY;const wx=((x-CX)/(S*.88)+(z-CY)/(S*.43))/2,wz=((z-CY)/(S*.43)-(x-CX)/(S*.88))/2;const bx=Math.round(wx/2)*2,bz=Math.round(wz/2)*2;if(Math.abs(bx)>10||Math.abs(bz)>8){info('Üs sınırları içinde boş alan seç.');return}if(res.steel<500||res.energy<150){info('İnşaat için 500 çelik ve 150 enerji gerekiyor.');return}res.steel-=500;res.energy-=150;built.push({x:bx,z:bz,title:['İLERİ KARAKOL','MÜHİMMAT DEPOSU','İLETİŞİM MERKEZİ'][built.length%3]});mode='select';draw();info('Yeni tesis inşa edildi. Üs genişletildi.')});
+addEventListener('resize',()=>{if(fb.style.display==='block')fit()});
 })();
 </script>
+
 <script type="module">
 import * as THREE from 'three';
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString('tr-TR');
