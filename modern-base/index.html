@@ -56,7 +56,6 @@ import * as THREE from 'three';
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString('tr-TR');
 let state={steel:3200,energy:1800,fuel:950,food:1400,level:1,hq:1,power:1240,troops:120,buildings:[],research:[],mission:0,started:Date.now()};
 let name='Komutan',client=null,channel=null,players=0,selected=null,activePanel='';
-window.__frontline3dReady=true;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ca9a8);scene.fog=new THREE.Fog(0x9ca9a8,55,115);
 const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,250);camera.position.set(25,28,30);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('game').appendChild(renderer.domElement);
@@ -135,7 +134,7 @@ $('sburl').value=localStorage.getItem('frontline-supabase-url')||'';$('sbkey').v
 const old=localStorage.getItem('frontline-save');if(old){try{const d=JSON.parse(old);Object.assign(state,d);name=d.name||name}catch{}}
 refresh();
 setInterval(()=>{state.energy+=2;state.food+=1;state.fuel+=1;state.steel+=1;refresh();save()},5000);
-let clock=0;function animate(t){requestAnimationFrame(animate);clock=t*.001;sun.position.x=Math.sin(clock*.04)*25;renderer.render(scene,camera)}animate(0);
+let clock=0;function animate(t){requestAnimationFrame(animate);clock=t*.001;sun.position.x=Math.sin(clock*.04)*25;renderer.render(scene,camera)}animate(0);window.__frontline3dReady=true;
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body></html>
