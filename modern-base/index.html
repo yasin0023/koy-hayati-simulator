@@ -191,7 +191,7 @@ function addBuilding(type,x,z,level=1){
   for(let i=-1;i<=1;i++)box(g,i*w*.22,H+1.08,-dep*.18,.32,.22,.32,yellow);
  }
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- const item={type,x,z,level,g};buildingMeshes.push(item);g.userData.item=item;return item
+ const item={type,x,z,level,g,constructed:true};buildingMeshes.push(item);g.userData.item=item;return item
 }
 addBuilding('hq',0,-10);addBuilding('factory',-12,9);addBuilding('power',12,9);
  // Mark starting plots as occupied; their locations remain fixed.
@@ -207,13 +207,13 @@ const clickable=[];function registerBuildings(){clickable.length=0;buildingMeshe
 const missions=[{title:'Karargâhını 2. seviyeye çıkar.',reward:'500 çelik · 250 XP',test:()=>state.hq>=2},{title:'Silah fabrikası kur.',reward:'650 çelik · 300 XP',test:()=>buildingMeshes.some(b=>b.type==='factory')},{title:'Birliklerini 145 askere çıkar.',reward:'400 erzak · 350 XP',test:()=>state.troops>=145},{title:'İlk teknolojini araştır.',reward:'600 enerji · 500 XP',test:()=>state.research.length>=1},{title:'Üssünü 6 tesise çıkar.',reward:'1.000 çelik · 750 XP',test:()=>buildingMeshes.length>=6}];
 function grantMission(){while(state.mission<missions.length&&missions[state.mission].test()){const i=state.mission,m=missions[i];if(i===0)state.steel+=500;if(i===1)state.steel+=650;if(i===2)state.food+=400;if(i===3)state.energy+=600;if(i===4)state.steel+=1000;state.xp=(state.xp||0)+[250,300,350,500,750][i];state.mission++;const need=(state.level||1)*500;if(state.xp>=need){state.xp-=need;state.level=(state.level||1)+1;state.power+=250;toast('Komutan seviyesi yükseldi: '+state.level)}toast('Görev tamamlandı: '+m.title);save()}}
 function refresh(){refreshSlotPads();for(const k of ['steel','energy','fuel','food','level','hq','power','troops'])$(k==='hq'?'hqlevel':k).textContent=k==='hq'?'SV. '+state.hq:fmt(state[k]);$('hbar').style.width=Math.min(100,state.hq*12)+'%';const m=missions[Math.min(state.mission,missions.length-1)];$('mission').textContent=state.mission>=missions.length?'Ana görev zinciri tamamlandı':m.title;$('mbar').style.width=(state.mission>=missions.length?100:Math.round((state.xp||0)/Math.max(1,(state.level||1)*500)*100))+'%';$('missionreward').textContent=state.mission>=missions.length?'Ana görevler tamamlandı':'Ödül: '+m.reward;}
-function save(){localStorage.setItem('frontline-save',JSON.stringify({...state,name}))}
+function save(){state.buildings=buildingMeshes.filter(b=>b.type!=='hq'&&b.constructed).map(b=>({type:b.type,x:b.x,z:b.z,level:b.level||1,constructed:true}));localStorage.setItem('frontline-save',JSON.stringify({...state,name}))}
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2600)}
 function say(t){$('feed').textContent=t}
 function costText(c){return Object.entries(c).map(([k,v])=>({steel:'▤',energy:'⚡',fuel:'▣',food:'✚'}[k]+' '+v)).join(' · ')}
 function canPay(c){return Object.entries(c).every(([k,v])=>state[k]>=v)}
 function pay(c){if(!canPay(c)){toast('Yetersiz kaynak!');return false}for(const [k,v] of Object.entries(c))state[k]-=v;return true}
-function closePanel(){$('selection').style.display='none';selected=null;activePanel=''}
+function closePanel(){$('selection').style.display='none';$('selection').classList.remove('build-modal');selected=null;if(!window.pendingBuild)activePanel=''}
 function showPanel(title,desc,buttons){$('selname').textContent=title;$('seldesc').textContent=desc;$('selactions').innerHTML='';for(const b of buttons){const el=document.createElement('button');el.className='btn '+(b.gold?'gold':'');el.textContent=b.label;el.disabled=!!b.disabled;el.onclick=b.run;$('selactions').appendChild(el)}$('selection').style.display='block'}
 function buildingPanel(b){selected=b;const d=defs[b.type];showPanel(d.name+' · SV. '+b.level,d.desc,[{label:'GELİŞTİR · '+(b.level*450)+' çelik',gold:true,run:()=>{const c={steel:b.level*450,energy:b.level*130};if(!pay(c))return;b.level++;if(b.type==='hq'){state.hq=b.level;state.level++;state.power+=400;if(state.mission===0)state.mission=1}else state.power+=120;refresh();grantMission();save();buildingPanel(b);toast('Tesis yükseltildi.')}} ,{label:'KAPAT',run:closePanel}])}
 const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let down=null;
@@ -264,7 +264,7 @@ $('enter').onclick=()=>{
 window.addEventListener('error',e=>{const t=$('toast');if(t){t.textContent='Oyun hatası: '+(e.message||'Bilinmeyen hata');t.style.display='block'}});
 window.addEventListener('unhandledrejection',e=>{const t=$('toast');if(t){t.textContent='Bağlantı hatası; tek cihaz modunda devam ediliyor.';t.style.display='block'}});
 $('sburl').value=localStorage.getItem('frontline-supabase-url')||'';$('sbkey').value=localStorage.getItem('frontline-supabase-key')||'';
-const old=localStorage.getItem('frontline-save');if(old){try{const d=JSON.parse(old);Object.assign(state,d);name=d.name||name}catch{}}
+const old=localStorage.getItem('frontline-save');if(old){try{const d=JSON.parse(old);Object.assign(state,d);name=d.name||name;(d.buildings||[]).forEach(b=>{if(defs[b.type]&&!buildingMeshes.some(x=>x.x===b.x&&x.z===b.z)){const item=addBuilding(b.type,b.x,b.z,b.level||1);item.constructed=true}});registerBuildings()}catch{}}
 state.xp=state.xp||0;grantMission();refresh();
 setInterval(()=>{state.energy+=2;state.food+=1;state.fuel+=1;state.steel+=1;refresh();save()},5000);
 let clock=0;function animate(t){requestAnimationFrame(animate);clock=t*.001;sun.position.x=Math.sin(clock*.04)*25;controls.update();renderer.render(scene,camera)}animate(0);window.__frontline3dReady=true;
