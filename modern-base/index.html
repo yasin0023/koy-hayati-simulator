@@ -127,23 +127,28 @@ const buildingMeshes=[];
  // Fixed construction plots. Each plot opens at a defined HQ level.
  const buildSlots=[
   {x:-12,z:-10,level:1},{x:12,z:-10,level:2},
-  {x:-12,z:0,level:2},{x:12,z:0,level:2},
+  {x:-12,z:-18,level:2},{x:12,z:-18,level:2},
   {x:-12,z:15,level:1},{x:12,z:15,level:1},
-  {x:-22,z:-10,level:3},{x:22,z:-10,level:3},
-  {x:-22,z:10,level:4},{x:22,z:10,level:4},
-  {x:0,z:19,level:3},{x:0,z:-20,level:5}
+  {x:-12,z:15,level:1},{x:12,z:15,level:1}
  ];
  const typeUnlock={factory:1,power:1,fuel:2,food:2,barracks:2,warehouse:3,radar:3,hospital:4};
  function slotOccupied(s){return buildingMeshes.some(b=>Math.abs(b.x-s.x)<.5&&Math.abs(b.z-s.z)<.5)}
  function slotPad(s){
   const g=new THREE.Group();g.position.set(s.x,.025,s.z);base.add(g);
-  const pad=new THREE.Mesh(new THREE.BoxGeometry(6.2,.12,5.2),mat(s.level<=(state.hq||1)?0x5d7759:0x42494b));pad.position.y=.06;pad.receiveShadow=true;g.add(pad);
-  const frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.25,.14,5.25)),mat(s.level<=(state.hq||1)?0xd5b45f:0x7a8586));frame.position.y=.08;g.add(frame);
-  if(s.level>(state.hq||1)){
-   const post=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.18),mat(0x27353b));post.position.set(0,.65,0);g.add(post);
-   const bar=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.75),mat(0xd5b45f));bar.position.set(0,.65,.02);g.add(bar);
+  const pad=new THREE.Mesh(new THREE.BoxGeometry(6.2,.12,5.2),mat(0x42494b));pad.position.y=.06;pad.receiveShadow=true;g.add(pad);
+  const frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.25,.14,5.25)),mat(0x7a8586));frame.position.y=.08;g.add(frame);
+  const lock=new THREE.Group();lock.position.set(0,.55,0);
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.18),mat(0x27353b));lock.add(post);
+  const bar=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,.75),mat(0xd5b45f));bar.position.set(0,0,.02);lock.add(bar);g.add(lock);
+  s.visual=g;s.pad=pad;s.frame=frame;s.lock=lock;return g;
+ }
+ function refreshSlotPads(){
+  for(const s of buildSlots){
+   const open=s.level<=(state.hq||1),occupied=slotOccupied(s);
+   s.pad.material.color.setHex(occupied?0x343d40:open?0x5d7759:0x42494b);
+   s.frame.material.color.setHex(open?0xd5b45f:0x7a8586);
+   s.lock.visible=!open&&!occupied;
   }
-  s.visual=g;return g;
  }
  buildSlots.forEach(slotPad);
 
@@ -210,7 +215,7 @@ makeHelipad(0,25);
 const clickable=[];function registerBuildings(){clickable.length=0;buildingMeshes.forEach(b=>b.g.traverse(o=>{if(o.isMesh)clickable.push(o)}))}registerBuildings();
 const missions=[{title:'Karargâhını 2. seviyeye çıkar.',reward:'500 çelik · 250 XP',test:()=>state.hq>=2},{title:'Silah fabrikası kur.',reward:'650 çelik · 300 XP',test:()=>buildingMeshes.some(b=>b.type==='factory')},{title:'Birliklerini 145 askere çıkar.',reward:'400 erzak · 350 XP',test:()=>state.troops>=145},{title:'İlk teknolojini araştır.',reward:'600 enerji · 500 XP',test:()=>state.research.length>=1},{title:'Üssünü 6 tesise çıkar.',reward:'1.000 çelik · 750 XP',test:()=>buildingMeshes.length>=6}];
 function grantMission(){while(state.mission<missions.length&&missions[state.mission].test()){const i=state.mission,m=missions[i];if(i===0)state.steel+=500;if(i===1)state.steel+=650;if(i===2)state.food+=400;if(i===3)state.energy+=600;if(i===4)state.steel+=1000;state.xp=(state.xp||0)+[250,300,350,500,750][i];state.mission++;const need=(state.level||1)*500;if(state.xp>=need){state.xp-=need;state.level=(state.level||1)+1;state.power+=250;toast('Komutan seviyesi yükseldi: '+state.level)}toast('Görev tamamlandı: '+m.title);save()}}
-function refresh(){for(const k of ['steel','energy','fuel','food','level','hq','power','troops'])$(k==='hq'?'hqlevel':k).textContent=k==='hq'?'SV. '+state.hq:fmt(state[k]);$('hbar').style.width=Math.min(100,state.hq*12)+'%';const m=missions[Math.min(state.mission,missions.length-1)];$('mission').textContent=state.mission>=missions.length?'Ana görev zinciri tamamlandı':m.title;$('mbar').style.width=(state.mission>=missions.length?100:Math.round((state.xp||0)/Math.max(1,(state.level||1)*500)*100))+'%';$('missionreward').textContent=state.mission>=missions.length?'Ana görevler tamamlandı':'Ödül: '+m.reward;}
+function refresh(){refreshSlotPads();for(const k of ['steel','energy','fuel','food','level','hq','power','troops'])$(k==='hq'?'hqlevel':k).textContent=k==='hq'?'SV. '+state.hq:fmt(state[k]);$('hbar').style.width=Math.min(100,state.hq*12)+'%';const m=missions[Math.min(state.mission,missions.length-1)];$('mission').textContent=state.mission>=missions.length?'Ana görev zinciri tamamlandı':m.title;$('mbar').style.width=(state.mission>=missions.length?100:Math.round((state.xp||0)/Math.max(1,(state.level||1)*500)*100))+'%';$('missionreward').textContent=state.mission>=missions.length?'Ana görevler tamamlandı':'Ödül: '+m.reward;}
 function save(){localStorage.setItem('frontline-save',JSON.stringify({...state,name}))}
 function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').style.display='none',2600)}
 function say(t){$('feed').textContent=t}
