@@ -95,13 +95,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const $=id=>document.getElementById(id),fmt=n=>Math.floor(n).toLocaleString('tr-TR');
 let state={steel:3200,energy:1800,fuel:950,food:1400,level:1,hq:1,power:1240,troops:120,buildings:[],research:[],mission:0,started:Date.now()};
 let name='Komutan',client=null,channel=null,players=0,selected=null,activePanel='';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ca9a8);scene.fog=new THREE.Fog(0x9ca9a8,55,115);
-const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,250);camera.position.set(31,34,35);camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe4efff,0x56604d,2.0));const sun=new THREE.DirectionalLight(0xffe4b6,3.1);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=20;controls.maxDistance=78;controls.maxPolarAngle=Math.PI*.46;controls.minPolarAngle=.22;controls.panSpeed=1.05;controls.rotateSpeed=.62;controls.enablePan=true;controls.touches.ONE=THREE.TOUCH.PAN;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;controls.update();
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x65736b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.GridHelper(80,40,0x758078,0x77837c);grid.position.y=.025;grid.material.transparent=true;grid.material.opacity=.18;scene.add(grid);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b9cf);scene.fog=new THREE.Fog(0x91b9cf,125,260);
+const camera=new THREE.PerspectiveCamera(44,innerWidth/innerHeight,.1,350);camera.position.set(25,27,29);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.98;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f3ff,0x43533a,1.35));const sun=new THREE.DirectionalLight(0xffedcf,2.45);sun.position.set(-20,35,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=13;controls.maxDistance=62;controls.maxPolarAngle=Math.PI*.43;controls.minPolarAngle=.22;controls.panSpeed=1.05;controls.rotateSpeed=.62;controls.enablePan=true;controls.touches.ONE=THREE.TOUCH.PAN;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;controls.update();
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:0x536b4b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+
 const base=new THREE.Group();scene.add(base);
 function mat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
 const concrete=mat(0x89918e),asphalt=mat(0x343d42),edge=mat(0xc3b78e),olive=mat(0x59654b),steelmat=mat(0x687b83,.45,.65),glass=mat(0x4c7c88,.3,.3),yellow=mat(0xe0b94f),dark=mat(0x252e31),white=mat(0xc4c8c1);
@@ -134,8 +134,54 @@ loadAsset('nature/k-nature-tree-pinetalla-detailed.glb',[-27,-20],5);
 loadAsset('nature/k-nature-tree-oak.glb',[27,-18],4.5);
 loadAsset('buildings/k-city-industrial-building-a.glb',[-25,2],7);
 loadAsset('buildings/k-city-industrial-building-b.glb',[25,2],7);
-function addBuilding(type,x,z,level=1){const d=defs[type],g=new THREE.Group();g.position.set(x,0,z);base.add(g);const [w,dep]=d.size;box(g,0,.1,0,w,.45,dep,concrete);box(g,0,.55,0,w-.35,level>1?2.5:2,dep-.35,mat(d.color));box(g,0,level>1?3.1:2.6,0,w+.35,.22,dep+.35,dark);for(let i=-1;i<=1;i++){box(g,i*w*.23,1.1,-dep/2-.01,.42,.5,.05,glass)}box(g,0,.8,dep/2+.05,.95,1.2,.12,dark);if(type==='hq'){const mast=new THREE.Mesh(new THREE.CylinderGeometry(.06,.09,4,8),steelmat);mast.position.set(1.8,4,0);g.add(mast);const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.55),mat(0x9d3b32));flag.position.set(2.35,5.5,0);g.add(flag)}if(type==='radar'){const dish=new THREE.Mesh(new THREE.SphereGeometry(.9,16,8,0,Math.PI*2,0,Math.PI/2),white);dish.position.y=3;g.add(dish)}g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});const item={type,x,z,level,g};buildingMeshes.push(item);g.userData.item=item;return item}
+function addBuilding(type,x,z,level=1){
+ const d=defs[type],g=new THREE.Group();g.position.set(x,0,z);base.add(g);const [w,dep]=d.size,H=level>1?3.5:3;
+ box(g,0,.08,0,w+.65,.35,dep+.65,concrete);
+ box(g,0,.35,0,w-.25,H,dep-.25,mat(d.color));
+ // Layered industrial roof, parapets and visible structural trim
+ box(g,0,H+.38,0,w+.45,.32,dep+.45,mat(type==='hq'?0x505d64:0x424d52,.72,.18));
+ for(const xx of [-w/2,w/2])for(const zz of [-dep/2,dep/2])box(g,xx,.4,zz,.18,H+.1,.18,steelmat);
+ // Recessed windows with metal frames and wall-mounted lights
+ for(let i=-1;i<=1;i++){
+  const wx=i*w*.25;
+  box(g,wx,1.65,-dep/2-.045,.76,.82,.08,dark);
+  box(g,wx,1.65,-dep/2-.095,.56,.62,.035,glass);
+  box(g,wx,1.65,-dep/2-.13,.055,.72,.025,steelmat);
+ }
+ // Main reinforced entrance, loading canopy and stairs
+ box(g,0,1.0,dep/2+.055,1.12,1.75,.18,dark);
+ box(g,0,1.92,dep/2+.16,1.65,.16,.48,steelmat);
+ box(g,0,.18,dep/2+.42,1.8,.22,.8,concrete);
+ // Rooftop vents and HVAC units
+ for(let i=-1;i<=1;i+=2){
+  box(g,i*w*.28,H+.58,-dep*.18,.72,.5,.72,steelmat);
+  const vent=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.75,10),dark);vent.position.set(i*w*.28,H+1.18,-dep*.18);g.add(vent);
+ }
+ if(type==='hq'){
+  // Command tower and flag mast
+  box(g,0,H+.7,0,2.1,1.25,2.1,mat(0x9b7955));
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.055,.075,4.8,8),steelmat);mast.position.set(1.9,H+2.5,0);g.add(mast);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.52),mat(0x9d3b32));flag.position.set(2.42,H+4.35,0);g.add(flag);
+ }else if(type==='radar'){
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,3.2,10),steelmat);mast.position.y=H+1.8;g.add(mast);
+  const dish=new THREE.Mesh(new THREE.SphereGeometry(.95,18,10,0,Math.PI*2,0,Math.PI/2),white);dish.position.y=H+3.35;dish.rotation.x=-.45;g.add(dish);
+ }else if(type==='power'){
+  for(let i=-1;i<=1;i+=2){const stack=new THREE.Mesh(new THREE.CylinderGeometry(.32,.42,3.5,12),mat(0x9b9c91));stack.position.set(i*w*.3,H+1.65,-dep*.18);g.add(stack);box(g,i*w*.3,H+3.45,-dep*.18,.82,.18,.82,dark)}
+ }else if(type==='factory'){
+  box(g,0,H+.68,0,w*.7,.6,dep*.7,mat(0x59666b));
+  for(let i=-1;i<=1;i++)box(g,i*w*.22,H+1.08,-dep*.18,.32,.22,.32,yellow);
+ }
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ const item={type,x,z,level,g};buildingMeshes.push(item);g.userData.item=item;return item
+}
 addBuilding('hq',0,-10);addBuilding('factory',-12,9);addBuilding('power',12,9);
+function makeWatchtower(x,z){const g=new THREE.Group();g.position.set(x,0,z);base.add(g);box(g,0,2.1,0,.28,4.2,.28,steelmat);box(g,0,4.25,0,2.4,.25,2.4,steelmat);box(g,0,5.05,0,2.1,1.35,2.1,olive);box(g,0,5.78,0,2.35,.18,2.35,dark);for(let i=-1;i<=1;i+=2)box(g,i*.58,5.1,-1.08,.55,.58,.08,glass);return g}
+[[-23,-18],[23,-18],[-23,18],[23,18]].forEach(([x,z])=>makeWatchtower(x,z));
+function makeVehicle(x,z,kind='apc'){const g=new THREE.Group();g.position.set(x,0,z);base.add(g);const body=kind==='tank'?olive:mat(0x566b4d);box(g,0,.9,0,kind==='tank'?4.5:3.5,1.25,kind==='tank'?2.7:2.25,body);box(g,0,1.72,-.12,kind==='tank'?2.0:1.8,.72,1.65,steelmat);for(const side of [-1,1])for(let i=-1;i<=1;i++){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.28,12),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(side*(kind==='tank'?2.12:1.68),.55,i*.7);g.add(wheel)}if(kind==='tank'){const barrel=box(g,0,2.05,-1.25,.22,.22,2.6,steelmat);barrel.rotation.x=.03}else{const windshield=box(g,0,1.65,-.98,1.4,.48,.06,glass)}g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});return g}
+makeVehicle(-20,-3,'tank');makeVehicle(19,-4,'apc');makeVehicle(-2,18,'apc');
+function makeHelipad(x,z){const pad=new THREE.Mesh(new THREE.CylinderGeometry(6.3,6.3,.18,48),mat(0x353f43,.95));pad.position.set(x,.09,z);pad.receiveShadow=true;base.add(pad);const ring=new THREE.Mesh(new THREE.TorusGeometry(4.9,.11,8,64),yellow);ring.rotation.x=Math.PI/2;ring.position.set(x,.2,z);base.add(ring);const h=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape().moveTo(-1.6,-2.8).lineTo(-.55,-2.8).lineTo(-.55,-.5).lineTo(.55,-.5).lineTo(.55,-2.8).lineTo(1.6,-2.8).lineTo(1.6,2.8).lineTo(.55,2.8).lineTo(.55,.55).lineTo(-.55,.55).lineTo(-.55,2.8).lineTo(-1.6,2.8).lineTo(-1.6,-2.8)),yellow);h.rotation.x=-Math.PI/2;h.position.set(x,.22,z);h.scale.set(.72,.72,.72);base.add(h)}
+makeHelipad(0,25);
+
 const clickable=[];function registerBuildings(){clickable.length=0;buildingMeshes.forEach(b=>b.g.traverse(o=>{if(o.isMesh)clickable.push(o)}))}registerBuildings();
 const missions=[{title:'Karargâhını 2. seviyeye çıkar.',reward:'500 çelik · 250 XP',test:()=>state.hq>=2},{title:'Silah fabrikası kur.',reward:'650 çelik · 300 XP',test:()=>buildingMeshes.some(b=>b.type==='factory')},{title:'Birliklerini 145 askere çıkar.',reward:'400 erzak · 350 XP',test:()=>state.troops>=145},{title:'İlk teknolojini araştır.',reward:'600 enerji · 500 XP',test:()=>state.research.length>=1},{title:'Üssünü 6 tesise çıkar.',reward:'1.000 çelik · 750 XP',test:()=>buildingMeshes.length>=6}];
 function grantMission(){while(state.mission<missions.length&&missions[state.mission].test()){const i=state.mission,m=missions[i];if(i===0)state.steel+=500;if(i===1)state.steel+=650;if(i===2)state.food+=400;if(i===3)state.energy+=600;if(i===4)state.steel+=1000;state.xp=(state.xp||0)+[250,300,350,500,750][i];state.mission++;const need=(state.level||1)*500;if(state.xp>=need){state.xp-=need;state.level=(state.level||1)+1;state.power+=250;toast('Komutan seviyesi yükseldi: '+state.level)}toast('Görev tamamlandı: '+m.title);save()}}
